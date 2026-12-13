@@ -1114,6 +1114,8 @@ input[type=checkbox]{width:13px;height:13px;accent-color:var(--brand);margin:0;c
 /* 批注悬浮条（annotate.js 注入）固定在中下，弹窗、换题抽屉、侧栏打开时会压住主按钮 */
 body:has(#modalMask:not([hidden])) #anoDock,
 body:has(#modalMask:not([hidden])) #anoMini,
+body:has(.sheet-mask) #anoDock,
+body:has(.sheet-mask) #anoMini,
 body:has(.drawer-mask) #anoDock,
 body:has(.drawer-mask) #anoMini,
 body.nav-lock #anoDock,
@@ -1659,7 +1661,7 @@ body.qs-lock{overflow:hidden}
 body.sheet-lock,html.sheet-lock{overflow:hidden}
 
 /* 换题抽屉的遮罩：沿用换题抽屉 .drawer-mask 的语言，只改淡入与位置 */
-.sheet-mask{z-index:900;background:rgba(60,38,16,.34);opacity:0;transition:opacity .2s ease}
+.sheet-mask{position:fixed;inset:0;z-index:900;background:rgba(60,38,16,.34);opacity:0;transition:opacity .2s ease}
 .sheet-mask.on{opacity:1}
 
 /* 手机底部动作表（导出 / 题目「…」） */
@@ -1831,3 +1833,27 @@ body.sheet-lock,html.sheet-lock{overflow:hidden}
   body.ed-page .qs-text{font-size:16px;min-height:120px}
   body.ed-page .qs-acts{flex-wrap:wrap;gap:8px}
 }
+
+/* 编辑器换题筛选：同一面板内滚动，手机上不弹出压住内容的浮层。 */
+.swap-filter-mode{padding:0 12px 8px;min-height:0}
+.swap-filter-mode>summary{cursor:pointer;font-weight:600;padding:8px 3px}
+.swap-filter-open #recoList,.swap-filter-open .swap-default-search{display:none}
+.swap-filter-scroll{overflow:auto;overscroll-behavior:contain;max-height:min(64vh,640px);padding:0 3px}
+.swap-filter-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.swap-filter-form label{display:grid;gap:3px;min-width:0;font-size:.875rem}
+.swap-filter-form :is(select,input){width:100%;min-width:0}
+.swap-filter-form [hidden],.swap-filter-pages[hidden]{display:none}
+.swap-filter-wide{grid-column:1/-1}
+.swap-filter-actions{display:flex;flex-wrap:wrap;gap:8px}
+.swap-filter-card{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.swap-filter-card p{margin:4px 0}
+.swap-filter-card button{margin:4px 8px 4px 0}
+.swap-filter-mask{z-index:910}
+@media(max-width:820px){
+  .swap-filter-mode>summary{min-height:44px}
+  body.ed-page .reco-panel.as-sheet .swap-filter-mode[open]{flex:1;overflow:auto;overscroll-behavior:contain}
+  .swap-filter-scroll{overflow:visible;max-height:none}
+  .swap-filter-mode :is(select,input,button){min-height:44px}
+}
+
+body:has(.reco-panel.as-sheet) #modalMask:has(#zoomClose){z-index:920}
