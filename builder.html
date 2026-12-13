@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="H9rLcbdIKS49kAHfsHzWpK">
+<head data-page-node-id="rCZ4r34FgRyIHal4bU0YOI">
+<meta charset="UTF-8" data-page-node-id="K8IQf0NFXuaW7dwmapHkrE">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" data-page-node-id="GuScCMnIKzKBA5p5X89WH5">
+<meta name="theme-color" content="#fffdfa" data-page-node-id="TmColor00000000000000">
+<meta name="format-detection" content="telephone=no" data-page-node-id="TmFormat000000000000">
+<meta name="color-scheme" content="light" data-page-node-id="Z1uyoAGZ3jL0WK1FpbXECS">
+<title>自动组讲义 · 教研工作台</title>
+<meta name="description" content="教研工作台：按教材版本自动组讲义、在线改讲义、题库与知识图谱、AI 打标、水印分发。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/app.css?v=20261212-my-handouts" data-page-node-id="DlAW9Pqx8yUvifEov6JX6l">
+<link rel="stylesheet" href="css/a11y.css?v=6b1a8454">
+<link rel="stylesheet" href="css/print.css?v=6b1a8454" media="print">
+<script type="module" src="/miniapp/shared/workspace-nav.mjs?v=20261212-v1"></script>
+</head>
+<body data-page-node-id="cY2qaB1U0qdU5tSRaWKrwT">
+<div class="app" data-page-node-id="0iQqyuM7XD9k1Gf8jq47cZ">
+  <!-- 侧边栏 -->
+  <aside class="sidebar" data-page-node-id="Y2cYQPuyAmsVbl03TiMbPB">
+    <div class="brand">
+      <a class="brand-logo" href="index.html" data-icon="book" aria-label="教研工作台"></a>
+    </div>
+    <nav class="nav" id="nav" data-page-node-id="pjpOQuE8RGuBJ0mtgjr5SR">
+      <div class="nav-group-label">工作台</div>
+      <a class="nav-item" href="/workspace.html"><span class="nav-ico" data-icon="dashboard"></span><span class="nav-label">全部应用</span></a>
+      <div class="nav-group-label">概览</div>
+      <a class="nav-item" data-route="handouts" href="index.html"><span class="nav-ico" data-icon="shelf"></span><span class="nav-label">讲义库</span></a>
+      <div class="nav-group-label">讲义生产</div>
+      <a class="nav-item" data-route="builder" href="builder.html"><span class="nav-ico" data-icon="builder"></span><span class="nav-label">自动组讲义</span></a>
+      <a class="nav-item" data-route="editor" href="editor.html"><span class="nav-ico" data-icon="editor"></span><span class="nav-label">讲义编辑</span></a>
+      <a class="nav-item" data-route="templates" href="templates.html"><span class="nav-ico" data-icon="templates"></span><span class="nav-label">教研室模板</span></a>
+      <a class="nav-item" data-route="upload" href="upload.html"><span class="nav-ico" data-icon="upload"></span><span class="nav-label">题目批量上传</span></a>
+      <div class="nav-group-label">题库与智能</div>
+      <a class="nav-item" data-route="library" href="library.html"><span class="nav-ico" data-icon="library"></span><span class="nav-label">知识图谱与题库</span></a>
+      <a class="nav-item" data-route="tagger" href="tagger.html"><span class="nav-ico" data-icon="tagger"></span><span class="nav-label">AI 打标</span></a>
+      <a class="nav-item" data-route="model" href="model.html"><span class="nav-ico" data-icon="spark"></span><span class="nav-label">模型配置</span></a>
+      <div class="nav-group-label" data-page-node-id="qIgVCwGdCws8ejCH21vDlN">分发与安全</div>
+      <a class="nav-item" data-route="security" href="security.html"><span class="nav-ico" data-icon="security" data-page-node-id="zPu3TDt4yTchgSD4w3Wf61"></span><span class="nav-label" data-page-node-id="Gul0yYrC6X6CeDrJS0jOIK">水印与分发</span></a>
+    </nav>
+    <div class="sidebar-foot" data-page-node-id="Q7a7D8CSVDn8DS27DBUZoW">
+      <div class="user-chip" data-page-node-id="gFAG2t1099tTgS60eUoVb5"><span class="avatar" data-page-node-id="15pvvE0iWdIDgjdQQgPGiR">瞿</span><span data-page-node-id="MxopvH1QV2yj8GUwFrUAv4">瞿铭 · 教研</span></div>
+    </div>
+  </aside>
+  <div class="nav-mask" id="navMask" hidden></div>
+
+  <!-- 主区 -->
+  <div class="main" data-page-node-id="Ou4CPdaCSy8ud4WvER9Bdb">
+    <header class="topbar" data-page-node-id="cHcayRcogOcOJYUz48bkFk">
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="nav"><span data-icon="menu"></span></button>
+      <div class="crumb" data-page-node-id="AFi3AtJ6EpAgDoLEyNgitF"><span id="crumb-group" data-page-node-id="33ek0gHHhSj3CGFVIsMXZD">工作台</span><span class="crumb-sep" data-page-node-id="qp6DUmMnSFZXEYpivqts4a">/</span><span id="crumb-current" data-page-node-id="GbIFzxBD65Up7w90z8FIkE">概览</span></div>
+      <div class="kbar" id="kbar">
+        <div class="kbar-field">
+          <span class="kbar-ico" data-icon="search"></span>
+          <input class="kbar-input" id="kbarInput" type="text" placeholder="搜索讲义、题目、知识点或操作…" autocomplete="off" spellcheck="false" aria-label="全局搜索">
+          <kbd class="kbar-kbd" id="kbarKbd">⌘K</kbd>
+        </div>
+        <div class="kbar-pop" id="kbarPop" hidden></div>
+      </div>
+      <button class="link-btn" id="helpBtn" data-page-node-id="RfxgqIHWBWIv8edcqOE9Aa">说明</button>
+      <button class="acct-btn is-guest" id="acctBtn" type="button" aria-haspopup="dialog" aria-label="登录教研工作台" title="登录教研工作台"><span class="acct-av" aria-hidden="true">登</span><span class="acct-name">登录</span></button>
+    </header>
+    <main class="content" id="content" data-page-node-id="pkMCmHDCea3EWvLdExPGR6"></main>
+  </div>
+</div>
+
+<!-- 全局提示 -->
+<div class="toast-wrap" id="toastWrap" data-page-node-id="nRwzFAEE8BEu7Ct1bf9gYe"></div>
+<!-- 弹窗 -->
+<div class="modal-mask" id="modalMask" hidden data-page-node-id="Ryr9g8DcitYNBaIY31Ekv2"><div class="modal" id="modal" data-page-node-id="zJuP4tA2PZb18MYWoVtv7Y"></div></div>
+
+<script src="js/icons.js?v=6b1a8454"></script>
+<script src="js/curriculum.js?v=6b1a8454"></script>
+<script src="js/utils.js?v=6b1a8454"></script>
+<script src="js/math-util.js?v=6b1a8454"></script>
+<script src="js/data.js?v=6b1a8454"></script>
+<script src="js/tag-rules.js?v=6b1a8454"></script>
+<script src="js/realbank.meta.js?v=6b1a8454"></script>
+<script src="js/realbank.js?v=6b1a8454"></script>
+<script src="js/qbank.js?v=6b1a8454"></script>
+<script src="js/paper-specs.js?v=6b1a8454"></script>
+<script src="js/split.js?v=6b1a8454"></script>
+<script src="js/kg-data.js?v=6b1a8454"></script>
+<script src="js/kg-map.js?v=6b1a8454"></script>
+<script src="js/store.js?v=20261212-v1"></script>
+<script src="js/real.js?v=20261212-v1"></script>
+<script data-workspace="v1" data-handout-drafts="v1" src="js/sync.js?v=20261212-unified"></script>
+<script src="js/watermark.js?v=6b1a8454"></script>
+<script src="js/app.js?v=20261212-v1"></script>
+<script src="js/a11y.js?v=6b1a8454"></script>
+<script src="js/search.js?v=20261212-184322-teaching-bank"></script>
+<script src="js/export/bridge.js?v=20261212-v1"></script>
+<script src="js/modules/handouts.js?v=20261212-my-handouts"></script>
+<script src="js/modules/builder.js?v=20261212-184322-teaching-bank"></script>
+<script src="js/modules/editor.js?v=20261212-v1"></script>
+<script src="js/modules/swap-drawer.js?v=6b1a8454"></script>
+<script src="js/modules/templates.js?v=20261212-annotations"></script>
+<!-- 题目文件解析（Excel/Word 读成题）：在批注工具之前挂，缺失时页面按原样工作 -->
+<script src="js/parse-file.js?v=6b1a8454"></script>
+<script src="js/modules/upload.js?v=6b1a8454"></script>
+<script src="js/modules/library.js?v=20261212-184322-teaching-bank"></script>
+<script src="js/modules/tagger.js?v=6b1a8454"></script>
+<script src="js/modules/security.js?v=6b1a8454"></script>
+<script src="js/modules/model.js?v=6b1a8454"></script>
+<script>window.__PAGE__='builder';window.App.boot();</script>
+<!-- 页面批注：Alt+A 批注 / Alt+E 改字 / Alt+L 列表（意见保存在服务端，所有人可见） -->
+<script src="js/annotate.js?v=20261212-v1"></script>
+</body>
+</html>

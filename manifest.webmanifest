@@ -1,0 +1,21 @@
+{
+  "name": "教研工作台",
+  "short_name": "教研工作台",
+  "description": "按教材版本自动组讲义、在线改讲义、题库与知识图谱、AI 打标、水印分发。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fbfbfc",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

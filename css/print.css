@@ -1,0 +1,49 @@
+/* ============================================================
+   打印样式 · 老师把讲义/题库直接按 Ctrl+P 打出来的样子
+   只做「去掉外壳、保住内容」：侧栏/顶栏/浮层/批注工具都不进纸面，
+   表格不被横切、题目块尽量不跨页。
+   ============================================================ */
+
+@page{margin:14mm 12mm}
+
+@media print{
+  /* 1. 壳层全部隐藏 */
+  .sidebar,.nav-mask,.topbar,.kbar,.kbar-pop,.link-btn,.nav-toggle,
+  .skip-link,.toast-wrap,.sync-bar,.sync-chip,.acct-btn,
+  #anoDock,#anoMini,#anoRev,
+  .modal-mask,.drawer-mask,.qsheet-mask,
+  .export-menu,.hint-btn{
+    display:none!important;
+  }
+
+  /* 2. 主区铺满纸面 */
+  html,body{background:#fff!important}
+  .app{display:block}
+  .main{margin:0!important;display:block}
+  .content{
+    padding:0!important;margin:0!important;max-width:none!important;width:auto!important;
+  }
+  /* 手机端把表格摊成卡片的那套规则，打印时不要 */
+  .table-stack td::before{content:none!important}
+
+  /* 3. 颜色与阴影 */
+  *{box-shadow:none!important;text-shadow:none!important}
+  a{color:inherit!important;text-decoration:none}
+  .card,.table,.stat{border-color:#d9c3aa!important;background:#fff!important}
+
+  /* 4. 分页控制 */
+  h1,h2,h3,h4{break-after:avoid;page-break-after:avoid}
+  table{break-inside:auto}
+  thead{display:table-header-group}
+  tr,img,svg{break-inside:avoid;page-break-inside:avoid}
+  .card{break-inside:auto}
+
+  /* 5. 长表格不被横切：允许横向滚动容器在纸上展开 */
+  .table-x{overflow:visible!important;max-height:none!important}
+  .table{min-width:0!important;width:100%!important}
+  .table th,.table td{padding:6px 8px!important;font-size:10.5pt}
+
+  /* 6. 讲义预览按纸张分页（编辑页） */
+  .paper,.page-sheet{break-after:page;page-break-after:always}
+  .paper:last-child{break-after:auto;page-break-after:auto}
+}

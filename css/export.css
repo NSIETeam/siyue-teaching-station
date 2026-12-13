@@ -1,0 +1,60 @@
+/* ============ 导出 / 分发专用样式 ============
+   只放「导出菜单 + 分发动作表 + 导出进度」这几块，不碰 app.css。
+   页面挂载：<link rel="stylesheet" href="css/export.css?v=6b12bd89">
+   （security.js 会在渲染时自动补挂一次，挂不挂都能用）
+*/
+
+/* ---------- 分发状态条 ---------- */
+.dist-status{border:1px solid var(--line,#e6e8ec)}
+.dist-status b{font-variant-numeric:tabular-nums}
+.dist-result .table td{padding-top:7px;padding-bottom:7px}
+
+/* ---------- 分发动作表（桌面：一行三个） ---------- */
+.dist-actions{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;margin-top:16px;
+}
+.dist-actions .btn{height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- 导出进度（bridge.js 用内联样式画，这里兜住极端窄屏） ---------- */
+#expProgress{border-radius:0 0 2px 0}
+
+/* ---------- 移动端：导出菜单与分发动作表都降级成「全宽底部动作表」 ---------- */
+@media (max-width:820px){
+  /* 导出 ▾ 下拉（editor.html）：贴底、全宽、每行 ≥48px，拇指够得着 */
+  .export-menu{
+    position:fixed;left:0;right:0;bottom:0;top:auto;
+    min-width:0;width:100%;max-width:none;
+    border-radius:14px 14px 0 0;border:1px solid var(--line,#e6e8ec);border-bottom:0;
+    box-shadow:0 -12px 34px rgba(60,38,16,.22);
+    padding:6px 8px calc(10px + env(safe-area-inset-bottom));
+    z-index:60;
+  }
+  .export-menu button{
+    min-height:48px;justify-content:center;align-items:flex-start;gap:2px;
+    padding:8px 12px;font-size:14px;
+  }
+  .export-menu button + button{border-top:1px solid var(--line,#ececf0);border-radius:0}
+  .export-menu button span{font-size:11.5px}
+
+  /* 分发动作表（security.html）：同样贴底，三个动作各占一行 */
+  .dist-actions{
+    position:fixed;left:0;right:0;bottom:0;top:auto;
+    display:grid;grid-template-columns:1fr;gap:0;
+    margin:0;padding:6px 8px calc(10px + env(safe-area-inset-bottom));
+    background:#fff;border-top:1px solid var(--line,#e6e8ec);
+    box-shadow:0 -12px 34px rgba(60,38,16,.16);
+    z-index:60;
+  }
+  .dist-actions .btn{
+    height:48px;min-height:48px;border:0;border-radius:8px;
+    font-size:14.5px;text-align:left;padding:0 14px;justify-content:flex-start;
+  }
+  .dist-actions .btn + .btn{border-top:1px solid var(--line,#f7efe6)}
+  .dist-actions .btn-primary{color:#b8430a;background:#fff7ed}
+  /* 贴底动作表会盖住内容，给结果卡留出空间 */
+  .dist-result{margin-bottom:210px}
+
+  /* 进度提示在移动端别挡住顶部导航 */
+  #expProgress{height:4px}
+}
