@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>四季数学讲义 · 思跃教研</title>
+  <link rel="stylesheet" href="./seasonal.css?v=composition">
+  <script type="module" src="./seasonal.mjs?v=curriculum-v1"></script>
+</head>
+<body>
+  <header class="masthead screen-only">
+    <div class="masthead-inner">
+      <a class="back" id="home" href="../">思跃教研</a>
+      <div class="masthead-name">四季数学讲义</div>
+      <a class="library-link" id="library" href="/miniapp/workbench/#module-library?collection=whole" hidden>讲义库</a>
+    </div>
+  </header>
+  <main>
+    <section class="screen-only">
+      <div class="intro">
+        <div><h1>四季数学讲义</h1><p id="inventory">正在读取历史讲义库…</p></div>
+        <button id="print" class="secondary" disabled>打印 / 存为 PDF</button>
+      </div>
+      <div class="toolbar">
+        <label>年级<select id="grade"><option value="7">初一</option><option value="8">初二</option><option value="9">初三</option></select></label>
+        <label>季节<select id="season"><option value="春">春季</option><option value="寒">寒假</option><option value="秋">秋季</option><option value="暑">暑假</option></select></label>
+        <label>班型<select id="tier"><option>A</option><option>S</option><option>S+</option></select></label>
+        <div class="toolbar-actions">
+          <button id="download" class="secondary" disabled>导出大纲</button>
+          <button id="save" class="secondary" disabled>保存大纲</button>
+          <button id="book" class="primary" disabled>MiMo 生成整册</button>
+        </div>
+      </div>
+      <div class="notice" id="status" role="status" aria-live="polite"></div>
+      <div class="workspace" id="workspace" aria-busy="true">
+        <aside class="lecture-panel">
+          <div class="pane-title"><h2>讲次</h2><button id="add-lecture" class="secondary compact" disabled>＋ 新增</button></div>
+          <p id="coverage"></p>
+          <nav id="lectures" aria-label="讲次列表"></nav>
+        </aside>
+        <section class="editor-panel" aria-label="编辑讲次">
+          <div id="edit"></div>
+        </section>
+      </div>
+    </section>
+    <section id="result" class="results" aria-label="讲义预览" hidden></section>
+  </main>
+</body>
+</html>
