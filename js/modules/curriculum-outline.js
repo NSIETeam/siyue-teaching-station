@@ -11,7 +11,9 @@
   const ROLES = { knowledge: '知识点', example: '例题', exercise: '练习题', test: '限时训练' };
   const GRADES = { 7: '初一', 8: '初二', 9: '初三' };
   const REGIONS = ['济南', '广州', '通用'];
-  const TIERS = ['S+', 'S', 'A', '超A', '自招', '推荐生', '双周班', '领航班'];
+  /* 班型顺序：由高到低。接口会下发同样的顺序，这里只是兜底。 */
+  const TIERS = ['S+', 'S', 'A', '超A', '超B', '自招', '推荐生', '推荐A', '推荐B', '推荐班', '双周班', '领航班', '勤思', '创新', '培优班'];
+  let tierOrder = TIERS.slice();
   let slots = [];
   const PICKS = ['region', 'grade', 'season', 'tier'];
   const scopeOf = plan => (plan && plan.region ? plan.region + ' · ' : '');
@@ -122,14 +124,20 @@
     return slots.filter(s => s.region === region && String(s.grade) === String(grade) && s.season === season);
   }
 
-  /* 班型下拉只列这套「地区+年级+季节」库里真有的档，顺序按 S+ → 领航班 */
+  /* 班型下拉只列这套「地区+年级+季节」库里真有的档，并直接标出这套课位有几讲 —— 讲次少的档一眼能看出来 */
   function fillTiers(region, grade, season, prefer) {
     const list = slotsFor(region, grade, season);
-    const tiers = Array.from(new Set(list.map(s => s.tier)))
-      .sort((a, b) => TIERS.indexOf(a) - TIERS.indexOf(b));
+    const counts = new Map();
+    list.forEach(function (s) {
+      const n = s.lectures || 0;
+      if (!counts.has(s.tier) || n > counts.get(s.tier)) counts.set(s.tier, n);
+    });
+    const tiers = Array.from(counts.keys())
+      .sort((a, b) => tierOrder.indexOf(a) - tierOrder.indexOf(b));
     const select = $('pick-tier');
     select.replaceChildren.apply(select, tiers.map(function (tier) {
-      const option = node('option', tier);
+      const n = counts.get(tier);
+      const option = node('option', tier + (n ? ' · ' + n + ' 讲' : ''));
       option.value = tier;
       return option;
     }));
@@ -709,6 +717,7 @@
       curriculum = meta.curriculum;
       root.querySelector('.cv-inventory').textContent = '历史讲义 ' + meta.counts.books + ' 份 · 已拆 ' + meta.counts.modules.toLocaleString('zh-CN') + ' 个知识点模块';
       slots = meta.plans || [];
+      if (meta.tiers && meta.tiers.length) tierOrder = meta.tiers;
       const regionSelect = $('pick-region');
       regionSelect.replaceChildren.apply(regionSelect, (meta.regions && meta.regions.length ? meta.regions : REGIONS)
         .map(function (region) { const option = node('option', region); option.value = region; return option; }));
