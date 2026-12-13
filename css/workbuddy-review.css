@@ -1,0 +1,15 @@
+.wb-review-file{display:grid;gap:6px;margin:12px 0;font-size:.9rem}
+.wb-review-file input{max-width:100%}
+.wb-review-items,.wb-review-grid{display:grid;gap:12px}
+.wb-review-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.wb-review-item{border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.wb-review-heading,.wb-review-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wb-review-actions{margin-top:12px}
+.wb-review-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-block:8px}
+.wb-review-figure{display:block;max-width:100%;max-height:420px;object-fit:contain;margin:8px 0}
+.wb-review-item details{margin:8px 0}
+.wb-review-item fieldset{min-width:0;border:0;padding:0;margin:0}
+.wb-review-item fieldset label{display:grid;gap:4px;margin-top:8px;font-size:.88rem}
+.wb-review-item fieldset input,.wb-review-item fieldset textarea{width:100%;min-width:0;padding:6px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.wb-review-warning,[data-wb-error]{color:#a33b12;overflow-wrap:anywhere}
+.wb-review-warning:empty,[data-wb-error]:empty,[data-wb-notice]:empty{display:none}

@@ -27,7 +27,7 @@ window.SwapCart = (function(){
 })();
 
 window.SwapDrawer = (function(){
-  let mask=null, done=null;
+  let mask=null, done=null, returnFocus=null;
 
   function escClose(e){ if(e.key==='Escape') close(); }
 
@@ -35,18 +35,27 @@ window.SwapDrawer = (function(){
     document.removeEventListener('keydown',escClose);
     if(mask&&mask.parentNode) mask.parentNode.removeChild(mask);
     mask=null;
+    const basket=document.getElementById('basketBtn');
+    if(basket){
+      basket.classList.toggle('on',SwapCart.count()>0);
+      basket.querySelector('b').textContent=SwapCart.count();
+    }
+    const focus=returnFocus;
+    returnFocus=null;
+    if(focus?.isConnected) requestAnimationFrame(()=>{ if(!mask && focus.isConnected) focus.focus({preventScroll:true}); });
   }
 
   function openBasket(onDone){
     if(!SwapCart.count()){ Utils.toast('候选篮还是空的','err'); return; }
     done=onDone||null;
-    close();
+    if(mask) close();
+    returnFocus=document.activeElement;
     mask=document.createElement('div');
-    mask.className='drawer-mask';
+    mask.className='drawer-mask'+(sheetEl?' swap-filter-mask':'');
     mask.innerHTML=''
       + '<div class="drawer" role="dialog" aria-modal="true" aria-label="换题预览">'
       + '  <div class="drawer-h"><div><div class="t">换题预览</div><div class="s" id="swapSub"></div></div>'
-      + '  <button class="icon-btn" id="swapClose" type="button" title="关闭">'
+      + '  <button class="icon-btn" id="swapClose" type="button" title="关闭" aria-label="关闭换题预览">'
       + '    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
       + '  </button></div>'
       + '  <div class="drawer-b" id="swapBody"></div>'
@@ -67,6 +76,10 @@ window.SwapDrawer = (function(){
     Utils.on(mask.querySelector('#swapBody'),'click','[data-pick]',function(e,n){
       const it=SwapCart.all().find(x=>x.qid===n.dataset.pick);
       if(!it) return;
+      const handout=Store.handout(it.ctx.handoutId);
+      if(handout?.lectures.some(lecture=>lecture.blocks.some(block=>(block.qids||[]).includes(it.qid)))){
+        Utils.toast('这道题已在讲义中使用，请换一题','err'); return;
+      }
       const ok=Store.swapQuestion(it.ctx.handoutId,it.ctx.lectureId,it.ctx.moduleId,it.ctx.qid,it.qid);
       if(!ok){ Utils.toast('换题失败','err'); return; }
       SwapCart.remove(it.qid);
@@ -82,6 +95,7 @@ window.SwapDrawer = (function(){
     });
 
     renderBody();
+    if(!window.A11y?.ready()) mask.querySelector('#swapClose').focus();
   }
 
   function renderBody(){
@@ -106,8 +120,8 @@ window.SwapDrawer = (function(){
         +   (c.knowledgePoints||[]).slice(0,2).map(k=>'<span class="tag tag-purple">'+Utils.esc(k)+'</span>').join('')
         + '</div>'
         + '<div class="pick-acts">'
-        +   '<button class="btn btn-sm" type="button" data-drop="'+c.id+'">移除</button>'
-        +   '<button class="btn btn-sm btn-primary" type="button" data-pick="'+c.id+'">用它替换</button>'
+        +   '<button class="btn btn-sm" type="button" data-drop="'+Utils.esc(c.id)+'" aria-label="移除候选题">移除</button>'
+        +   '<button class="btn btn-sm btn-primary" type="button" data-pick="'+Utils.esc(c.id)+'" aria-label="用它替换">用它替换</button>'
         + '</div>'
         + '</div>';
     }).join('')||'<div class="empty small">候选篮是空的：把鼠标移到讲义里的题目上，在右侧相似题点购物车图标即可加入。</div>';
@@ -119,7 +133,7 @@ window.SwapDrawer = (function(){
      固定定位与过渡全在 CSS 里；因此 renderReco() 的筛选/题源/卡片事件不用重绑。
      关闭方式沿用同一套语言：点遮罩 / Esc / 关闭按钮 / 向下拖顶部把手。
      关闭后恢复打开前的滚动位置。 */
-  let sheetEl=null, sheetMask=null, sheetY=0;
+  let sheetEl=null, sheetMask=null, sheetY=0, sheetFocus=null;
 
   function sheetClose(){
     if(!sheetEl) return;
@@ -138,13 +152,25 @@ window.SwapDrawer = (function(){
     document.body.classList.remove('sheet-lock');
     document.documentElement.classList.remove('sheet-lock');
     try{ window.scrollTo(0, sheetY); }catch(e){}
+    if(sheetFocus?.isConnected) sheetFocus.focus({preventScroll:true});
+    sheetFocus=null;
   }
 
   function sheetKeyFn(e){
-    if(e.key!=='Escape') return;
-    /* 上面还压着动作表时，Esc 归动作表 */
-    if(document.querySelector('.action-mask')) return;
-    e.stopPropagation(); sheetClose();
+    // 顶层的候选篮、原图或动作面板自行管理键盘。
+    if(mask || document.querySelector('.action-mask, #modalMask:not([hidden]), .qsheet-mask')) return;
+    if(e.key==='Escape'){
+      e.stopPropagation(); sheetClose();
+    }else if(e.key==='Tab'){
+      const items=Array.from(sheetEl.querySelectorAll('button:not(:disabled),summary,input:not(:disabled),select:not(:disabled)'))
+        .filter(el=>el.getClientRects().length && getComputedStyle(el).visibility==='visible');
+      if(!items.length) return;
+      const active=document.activeElement;
+      const edge=e.shiftKey?items[0]:items[items.length-1];
+      if(!items.includes(active) || active===edge){
+        e.preventDefault(); (e.shiftKey?items[items.length-1]:items[0]).focus();
+      }
+    }
   }
 
   function openSheet(el, opt){
@@ -153,8 +179,9 @@ window.SwapDrawer = (function(){
     sheetClose();
     sheetY=(window.pageYOffset||window.scrollY||0);
     sheetEl=el;
+    sheetFocus=document.activeElement;
     sheetMask=document.createElement('div');
-    sheetMask.className='drawer-mask sheet-mask';
+    sheetMask.className='sheet-mask';
     document.body.appendChild(sheetMask);
     sheetMask.addEventListener('click',function(e){ if(e.target===sheetMask) sheetClose(); });
 
@@ -167,8 +194,9 @@ window.SwapDrawer = (function(){
     document.documentElement.classList.add('sheet-lock');
     /* 下一帧再加 .on，让 transform 过渡真正跑起来 */
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
-      if(!sheetEl) return;
+      if(sheetEl!==el) return;
       el.classList.add('on'); sheetMask.classList.add('on');
+      if(!el.contains(document.activeElement)) el.querySelector('[data-sheet-close]')?.focus({preventScroll:true});
     }); });
 
     /* window 的捕获阶段：annotate.js 在 document 捕获阶段也听 Esc，别被它先吃掉 */
