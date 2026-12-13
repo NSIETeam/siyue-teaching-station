@@ -139,7 +139,11 @@
   function renderLectures() {
     const rows = (state.plan && state.plan.lectures) || [];
     const drafts = rows.filter(l => l.sourceKind === 'draft').length;
-    $('coverage').textContent = rows.length ? rows.length + ' 讲 · ' + drafts + ' 讲待确认' : '暂无讲次';
+    let note = rows.length ? rows.length + ' 讲 · ' + drafts + ' 讲待确认' : '暂无讲次';
+    /* 后端在「本地区组不出带模块的讲次」时回退通用稿，并把取用的书带回来 */
+    if (state.plan && state.plan.fallback) note += ' · 本地区暂无原稿，暂用通用稿';
+    $('coverage').textContent = note;
+    $('coverage').title = (state.plan && state.plan.sourceTitle) ? '取自《' + state.plan.sourceTitle + '》' : '';
     $('lectures').replaceChildren.apply($('lectures'), rows.map(function (lecture, index) {
       const b = node('button');
       b.type = 'button';
