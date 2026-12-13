@@ -6,10 +6,11 @@
 
 .cv { display: flex; flex-direction: column; gap: 14px; }
 
+/* 页面容器：标题区拿掉之后靠 gap 撑开间距，状态行空着隐藏也不影响上下两块的距离 */
+.se { display: flex; flex-direction: column; gap: 12px; }
+
 /* ---- 标题区 ---- */
-.cv-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.cv-intro h1 { font-size: 22px; line-height: 1.25; margin: 0; color: var(--ink); letter-spacing: -.01em; }
-.cv-inventory { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-3); }
+/* 2026-12-13 批注：整块标题区（h1「自动组讲义」+ 历史讲义/模块统计）已去掉，规则一并移除 */
 
 /* ---- 工具条 ---- */
 .cv-bar {
@@ -31,7 +32,9 @@
 .cv-fields .cv-wide { grid-column: 1 / -1; }
 
 /* ---- 状态行 ---- */
-.cv-status { min-height: 20px; font-size: 12.5px; color: var(--ink-3); padding: 0 2px; }
+/* 平时不占位：没有提示就不留空白行，有保存/报错才出现 */
+.cv-status { font-size: 12.5px; color: var(--ink-3); padding: 0 2px; }
+.cv-status:empty { display: none; }
 .cv-status.error { color: var(--danger); }
 .cv-status .btn { margin-left: 6px; }
 
@@ -104,8 +107,8 @@
 
 /* ---- 打印：只留讲义 ---- */
 @media print {
-  .cv-intro, .cv-bar, .cv-status, .cv-grid { display: none !important; }
-  .cv { gap: 0; }
+  .cv-bar, .cv-status, .cv-grid { display: none !important; }
+  .se { gap: 0; }
   .cv-result { margin: 0; }
   .cv-result-lecture { max-width: none; margin: 0; padding: 0; border: 0; }
   .cv-result-lecture + .cv-result-lecture { break-before: page; }

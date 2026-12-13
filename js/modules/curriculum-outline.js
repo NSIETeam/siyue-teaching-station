@@ -442,7 +442,9 @@
       const url = new URL(location.href);
       url.searchParams.set('plan', key);
       history.replaceState(null, '', url);
-      say(res.revision ? '已保存 · 版本 ' + res.revision : '可直接修改历史大纲');
+      /* 2026-12-13 批注：「可直接修改历史大纲」这句提示去掉；载入成功时状态行留空，
+         只有保存/出错才写字，状态行平时不占位。 */
+      say(res.revision ? '已保存 · 版本 ' + res.revision : '');
     } catch (error) {
       if (error.status === 401) say('请先登录教研工作台（右上角「登录」）', true);
       else say(error.message, true);
@@ -589,11 +591,8 @@
   function skeleton(container) {
     const wrap = node('div', undefined, 'se');
 
-    const intro = node('div', undefined, 'cv-intro');
-    const introLeft = node('div');
-    introLeft.append(node('h1', '自动组讲义'), node('p', '正在读取历史讲义库…', 'cv-inventory'));
-    intro.append(introLeft);
-    wrap.append(intro);
+    /* 2026-12-13 批注：标题区（「自动组讲义」+ 历史讲义/知识点统计）整块去掉，
+       正文直接顶上来；顶栏面包屑已经写了页面名，这里再写一遍是重复的。 */
 
     const bar = node('div', undefined, 'cv-bar');
     const picks = node('div', undefined, 'cv-picks');
@@ -715,7 +714,6 @@
     try {
       const meta = await api('/');
       curriculum = meta.curriculum;
-      root.querySelector('.cv-inventory').textContent = '历史讲义 ' + meta.counts.books + ' 份 · 已拆 ' + meta.counts.modules.toLocaleString('zh-CN') + ' 个知识点模块';
       slots = meta.plans || [];
       if (meta.tiers && meta.tiers.length) tierOrder = meta.tiers;
       const regionSelect = $('pick-region');

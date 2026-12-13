@@ -186,16 +186,9 @@ window.App = (function(){
       catch(e) { alert("无法安全切换本地稿件，请检查浏览器存储空间后重试。本地稿件未清除。"); return; }
     }
     ensureAssets();
-    const resourceLinks = [
-      ['library','question-bank','library','原题与知识点组题']
-    ];
-    for (const [after,route,icon,label] of resourceLinks) {
-      const link = document.createElement('a');
-      link.className = 'nav-item';
-      link.href = BASE + 'resources.html#' + route;
-      link.innerHTML = '<span class="nav-ico" data-icon="'+icon+'"></span><span class="nav-label">'+label+'</span>';
-      document.querySelector('#nav [data-route="'+after+'"]')?.after(link);
-    }
+    /* 2026-12-13 批注：侧栏不再插入「原题与知识点组题」。
+       resources.html 走平台壳（platform-shell），从这里点进去顶栏和左侧栏会整体换一套，
+       和教研工作台不是同一个框架。组卷/题库入口留在 library.html 与 upload.html 里。 */
     Icons.fillNav(document);
     /* 侧栏是真实链接（各页独立文档），保留浏览器默认跳转；
        没有 href 时（单页模式）才走页内路由 */

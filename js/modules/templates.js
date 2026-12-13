@@ -90,7 +90,8 @@
   /* 封面单独一页：只写讲义书名，不放机构简介 */
   function coverPage(f, big) {
     const grade = f.grade || '七年级';
-    const book = (f.bookTitle || f.lecture || '讲义');
+    /* 兜底不要写成「讲义」——那样每份未解析的稿子封面都一样，看不出是哪个文件 */
+    const book = (f.bookTitle || f.lecture || f.fileName || '未命名模板');
     return `<div class="sy sy-cover-only${big ? ' sy-lg' : ''}"><div class="sy-content">
       ${headHTML(f)}
       <div class="sy-cover-brand">思跃培优 · 教研出品</div>
@@ -170,9 +171,52 @@
     return m ? Number(m[1]) : 1;
   }
 
-  /* 卡片缩略图：封面 + 机构简介 + 讲次页，一眼看出「封面单独页、简介整页、题目留答题空间」 */
+  /* 这份稿子自己拆出来的东西：讲次、模块、题量。
+     以前这几个字段缺了就一路落到全局默认值（2026 秋季 / 七年级 / 第N讲 / 广州教研室），
+     六份模板全画成同一讲同一页，看着当然「没啥区别」。现在缺就是缺，不拿默认值充数。 */
+  function parsed(f) {
+    return {
+      lecture: String(f.lecture || '').trim(),
+      module: f.module ? modName(f) : '',
+      moduleId: f.module || '',
+      questions: (f.qids || []).length
+    };
+  }
+  function isParsed(f) {
+    const p = parsed(f);
+    return !!(p.lecture || p.moduleId || p.questions);
+  }
+  /* 讲次+模块+题量+年级一致 = 预览必然一样，用来提示重复上传 */
+  function signature(f) {
+    const p = parsed(f);
+    return [p.lecture, p.moduleId, p.questions, f.grade || ''].join('|');
+  }
+
+  /* 卡片缩略图：有拆出东西就按思跃版式画封面 + 机构简介 + 讲次页；
+     没拆出来就画「未解析」页，别拿同一张假页面冒充六份不同的模板 */
   function thumbHTML(f) {
+    if (!isParsed(f)) return blankPage(f);
     return `<div class="sy-stack">${coverPage(f, false)}${introPage(f, false)}${lecturePage(f, false)}</div>`;
+  }
+
+  function blankPage(f) {
+    /* 放进 .sy-stack 的三列网格里，占第一列，卡片高度和别的模板一致 */
+    return `<div class="sy-stack"><div class="sy"><div class="sy-content">
+      ${headHTML(f)}
+      <div class="sy-cover-brand">待解析</div>
+      <div class="sy-cover-title">${Utils.esc(f.fileName || '未命名模板')}</div>
+      <div class="sy-blank-note">还没拆出讲次与题目，还原不出正文</div>
+    </div></div></div>`;
+  }
+
+  function factsHTML(f) {
+    const p = parsed(f);
+    const tag = (txt, on) => `<span class="tpl-fact${on ? '' : ' is-empty'}">${Utils.esc(txt)}</span>`;
+    return `<div class="tpl-facts">
+      ${tag(p.lecture || '讲次未拆出', !!p.lecture)}
+      ${tag(p.module || '模块未拆出', !!p.module)}
+      ${tag(p.questions + ' 题', p.questions > 0)}
+    </div>`;
   }
 
   /* 某份讲义当前沿用哪份文件：显式指定优先，其次按讲次标题匹配，都没有就留空（走讲次模板） */
@@ -184,6 +228,20 @@
 
   function render(root) {
     const files = list(), cur = defFile(), hs = Store.handouts();
+
+    /* 拆出来的讲次/模块/题量完全一样的稿子，预览必然一模一样——先把这件事说出来 */
+    const groups = new Map();
+    files.forEach(f => {
+      const key = signature(f);
+      groups.set(key, (groups.get(key) || 0) + 1);
+    });
+    const dupKeys = Array.from(groups.entries()).filter(([, n]) => n > 1);
+    const dupCount = dupKeys.reduce((sum, [, n]) => sum + n, 0);
+    const dupHint = dupCount ?
+      `<div class="tpl-dup-note">有 ${dupCount} 份模板拆出来的讲次 / 模块 / 题量完全相同，预览自然一样（${dupKeys.map(([k]) => {
+        const p = k.split('|');
+        return Utils.esc((p[0] || '讲次空缺') + ' · ' + (p[1] ? modName({ module: p[1] }) : '模块空缺') + ' · ' + p[2] + ' 题');
+      }).join('；')}）。要么删掉重复的，要么把原文件首页接进预览。</div>` : '';
 
     root.innerHTML = `
       <div class="card mb16">
@@ -200,6 +258,7 @@
       <div class="row spread" style="margin-bottom:10px">
         <div class="card-title">教研室模板 <span class="muted small" style="font-weight:400">· 共 ${files.length} 份，按思跃版式预览</span></div>
       </div>
+      ${dupHint}
 
       <div class="tpl-grid">
         ${files.map(f => `<div class="tpl-card${f.id === cur ? ' is-def' : ''}">
@@ -208,6 +267,7 @@
             <button type="button" data-big="${f.id}" aria-label="预览 ${Utils.esc(f.fileName)}" aria-haspopup="dialog"></button>
           </div>
           <div class="tpl-body">
+            ${factsHTML(f)}
             <div class="tpl-name">${Utils.esc(f.fileName)}</div>
             <div class="tpl-meta">${Utils.esc(f.teacher || '—')} · ${Utils.esc(f.grade || '')} · ${f.pages || '?'} 页 · v${(f.versions && f.versions[0] ? f.versions[0].v : 1)}${f.id === cur ? '<span class="tag tag-green" style="margin-left:6px">讲次模板</span>' : ''}</div>
             <div class="tpl-notes">${Utils.esc(f.note || '')}</div>
