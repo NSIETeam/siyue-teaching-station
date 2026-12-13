@@ -99,6 +99,7 @@
     if(step===2) body.innerHTML=view2();
     if(step===3) body.innerHTML=view3();
     bind(root,body);
+    if(step===1) window.WorkBuddyReview?.mount(body.querySelector('#wbReview'));
   }
 
   /* ---- 第一步：选文件（含解析状态与错误） ---- */
@@ -124,6 +125,8 @@
         </div>
         <div id="upMsg" style="margin-top:14px">${parseMsgHtml()}</div>
       </div>
+
+      <section class="card card-pad" id="wbReview" aria-label="WorkBuddy 拆题包导入"></section>
 
       <div class="rules-line">
         <button class="link-btn" id="rulesToggle" type="button" aria-expanded="false">导入规则 ▾</button>
