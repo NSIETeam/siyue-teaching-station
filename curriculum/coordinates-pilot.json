@@ -1,0 +1,365 @@
+{
+  "schema": 1,
+  "version": "coordinates-pilot-1",
+  "sources": [
+    {
+      "id": "openraiser-edugraph",
+      "kind": "graph",
+      "title": "OpenRaiser / EduGraph",
+      "locator": "https://github.com/OpenRaiser/EduGraph/tree/50bb9b91c88eac93afdcf488f6ecb5ec151d31c0",
+      "use": "anchor",
+      "version": "0.34.0",
+      "sha256": "8775f24aced94602d8295a4a7993add0ee2cf43f51336963dc712248dd555fbd",
+      "license": "CC-BY-SA-4.0"
+    },
+    {
+      "id": "moe-math-2022",
+      "kind": "standard",
+      "title": "教育部 · 义务教育数学课程标准（2022年版）",
+      "locator": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220510531636118932.pdf",
+      "use": "evidence-metadata",
+      "version": "2022",
+      "sha256": "1183b95c58a65eaac4c456f2d2b329bbe42f65a6482993edb537e3eaf8baa144"
+    },
+    {
+      "id": "pep-textbook",
+      "kind": "textbook",
+      "title": "人民教育出版社 · 教材电子版（六三学制，七年级下册）",
+      "locator": "https://jc.pep.com.cn/",
+      "use": "evidence-metadata",
+      "version": "在线书号 1321001102241"
+    },
+    {
+      "id": "ecnu-textbook",
+      "kind": "textbook",
+      "title": "华东师范大学出版社 · 八年级下册 PDF（目录中 2026 文件）",
+      "locator": "https://s.ecnupress.com.cn/jjfs/06/list.aspx",
+      "use": "evidence-metadata",
+      "version": "2025-12 第 1 版第 1 次印刷",
+      "sha256": "bb18dc8f1fe863431f7a088026a66b63e01b1cee5b203ae8cc5cfab06503cf6d"
+    },
+    {
+      "id": "kebiao",
+      "kind": "reference",
+      "title": "kebiao · 课标对齐方法参考",
+      "locator": "https://github.com/NBrangerF/kebiao",
+      "use": "research-only",
+      "license": "CC-BY-NC-4.0（数据，不导入）"
+    }
+  ],
+  "concepts": [
+    {
+      "sourceId": "openraiser-edugraph",
+      "subject": "mathematics",
+      "stage": "junior",
+      "key": "mathematics.junior.geometry.shapes-and-coordinates.cartesian-coordinate-system",
+      "uid": "012843e93b62a005",
+      "title": "平面直角坐标系"
+    },
+    {
+      "sourceId": "openraiser-edugraph",
+      "subject": "mathematics",
+      "stage": "junior",
+      "key": "mathematics.junior.geometry.shapes-and-coordinates.point-coordinates",
+      "uid": "989cd20b243992ea",
+      "title": "点的坐标"
+    }
+  ],
+  "standards": [
+    {
+      "id": "moe-2022-math-junior-geometry-3-1-1",
+      "sourceId": "moe-math-2022",
+      "subject": "mathematics",
+      "stage": "junior",
+      "section": "第四学段（7～9 年级）· 图形与几何 · 内容要求 · 3. 图形与坐标 ·（1）①",
+      "summary": "该项要求理解并能画出直角坐标系，会在给定坐标系中按坐标定位，以及从位置读出坐标。",
+      "page": {
+        "printedPage": 70,
+        "pdfPage": 77
+      }
+    }
+  ],
+  "editions": [
+    {
+      "id": "pep-math-g7-vol2-reader-1321001102241",
+      "sourceId": "pep-textbook",
+      "label": "人教版 · 七年级下册（2024 审核在线版）",
+      "subject": "mathematics",
+      "stage": "junior",
+      "grade": 7,
+      "volume": "七年级下册",
+      "editionNote": "出版社六三学制在线阅读项目 1321001102241，共 202 页，封面审核标 2024；在线版权页未列纸本印次及 ISBN，不向纸本版本外推。"
+    },
+    {
+      "id": "ecnu-math-g8-vol2-2025-12-1",
+      "sourceId": "ecnu-textbook",
+      "label": "华东师大版 · 八年级下册（2025 年 12 月第 1 版）",
+      "subject": "mathematics",
+      "stage": "junior",
+      "grade": 8,
+      "volume": "八年级下册",
+      "editionNote": "2025 年 12 月第 1 版、第 1 次印刷；ISBN 978-7-5760-6515-2；PDF 第 3 页版权页。"
+    }
+  ],
+  "units": [
+    {
+      "id": "pep-math-g7-vol2-reader-1321001102241.coordinates",
+      "editionId": "pep-math-g7-vol2-reader-1321001102241",
+      "order": 10,
+      "label": "第九章 · 9.1.1 平面直角坐标系的概念",
+      "assumedSkills": [
+        "math.junior.ordered-pair",
+        "math.junior.signed-number-line",
+        "math.junior.quadrant-directions"
+      ]
+    },
+    {
+      "id": "ecnu-math-g8-vol2-2025-12-1.coordinates",
+      "editionId": "ecnu-math-g8-vol2-2025-12-1",
+      "order": 10,
+      "label": "第 16 章 · 16.2 函数的图象 · 1. 平面直角坐标系",
+      "assumedSkills": [
+        "math.junior.ordered-pair",
+        "math.junior.signed-number-line",
+        "math.junior.quadrant-directions"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "cardId": "math.junior.coordinates.plot",
+      "unitId": "pep-math-g7-vol2-reader-1321001102241.coordinates",
+      "standardId": "moe-2022-math-junior-geometry-3-1-1",
+      "standardFit": "direct",
+      "status": "body-verified",
+      "auditNote": "例 1 展示在给定坐标系里按横纵坐标描点。",
+      "page": {
+        "printedPage": 65,
+        "readerPage": 73
+      }
+    },
+    {
+      "cardId": "math.junior.coordinates.read",
+      "unitId": "pep-math-g7-vol2-reader-1321001102241.coordinates",
+      "standardId": "moe-2022-math-junior-geometry-3-1-1",
+      "standardFit": "direct",
+      "status": "body-verified",
+      "auditNote": "正文从点到两轴垂足读取坐标，并按横在前、纵在后书写。",
+      "page": {
+        "printedPage": 65,
+        "readerPage": 73
+      }
+    },
+    {
+      "cardId": "math.junior.coordinates.quadrant",
+      "unitId": "pep-math-g7-vol2-reader-1321001102241.coordinates",
+      "standardId": "moe-2022-math-junior-geometry-3-1-1",
+      "standardFit": "supports",
+      "status": "body-verified",
+      "auditNote": "练习第 3 题按点在各象限的位置填写横纵分量符号。",
+      "page": {
+        "printedPage": 66,
+        "readerPage": 74
+      }
+    },
+    {
+      "cardId": "math.junior.coordinates.axis",
+      "unitId": "pep-math-g7-vol2-reader-1321001102241.coordinates",
+      "standardId": "moe-2022-math-junior-geometry-3-1-1",
+      "standardFit": "supports",
+      "status": "body-verified",
+      "auditNote": "思考题与其后正文讨论原点及两轴上点的零分量。",
+      "page": {
+        "printedPage": 65,
+        "readerPage": 73
+      }
+    },
+    {
+      "cardId": "math.junior.coordinates.plot",
+      "unitId": "ecnu-math-g8-vol2-2025-12-1.coordinates",
+      "standardId": "moe-2022-math-junior-geometry-3-1-1",
+      "standardFit": "direct",
+      "status": "body-verified",
+      "auditNote": "试一试第 1 小题要求在指定坐标系里描点。",
+      "page": {
+        "printedPage": 37,
+        "pdfPage": 46
+      }
+    },
+    {
+      "cardId": "math.junior.coordinates.read",
+      "unitId": "ecnu-math-g8-vol2-2025-12-1.coordinates",
+      "standardId": "moe-2022-math-junior-geometry-3-1-1",
+      "standardFit": "direct",
+      "status": "body-verified",
+      "auditNote": "正文用两垂足读横纵；试一试第 2 小题由图读坐标。",
+      "page": {
+        "printedPage": 37,
+        "pdfPage": 46
+      }
+    },
+    {
+      "cardId": "math.junior.coordinates.quadrant",
+      "unitId": "ecnu-math-g8-vol2-2025-12-1.coordinates",
+      "standardId": "moe-2022-math-junior-geometry-3-1-1",
+      "standardFit": "supports",
+      "status": "body-verified",
+      "auditNote": "正文图 16.2.2 标示象限；试一试第 2 小题引导归纳各象限坐标特征。",
+      "page": {
+        "printedPage": 37,
+        "pdfPage": 46
+      }
+    },
+    {
+      "cardId": "math.junior.coordinates.axis",
+      "unitId": "ecnu-math-g8-vol2-2025-12-1.coordinates",
+      "standardId": "moe-2022-math-junior-geometry-3-1-1",
+      "standardFit": "supports",
+      "status": "body-verified",
+      "auditNote": "正文指出轴上点不属象限；试一试第 2 小题讨论轴上坐标特征。",
+      "page": {
+        "printedPage": 37,
+        "pdfPage": 46
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "math.junior.coordinates.plot",
+      "graphKey": "mathematics.junior.geometry.shapes-and-coordinates.point-coordinates",
+      "title": "给定坐标描点",
+      "mastery": "在给定带刻度的直角坐标系中，正确标出不同符号组合和含零坐标的点。",
+      "judgment": "以学生标出的交点为证据；分别核对横坐标、纵坐标和所在轴；换成不对称坐标排除碰巧互换。文本自编可用有完整轴向、刻度和范围的文字网格。",
+      "exclusions": [
+        "不要求另建坐标系、绘函数图像或由参数求坐标。",
+        "若连点只为呈现描点结果，不把猜图形当成掌握证据。"
+      ],
+      "prerequisites": [
+        {
+          "skillId": "math.junior.ordered-pair",
+          "reason": "先横后纵，不能互换两个分量。"
+        },
+        {
+          "skillId": "math.junior.signed-number-line",
+          "reason": "需根据零点、方向和刻度区分正、负、零。"
+        }
+      ],
+      "status": "draft"
+    },
+    {
+      "id": "math.junior.coordinates.read",
+      "graphKey": "mathematics.junior.geometry.shapes-and-coordinates.point-coordinates",
+      "title": "由点的位置读坐标",
+      "mastery": "在给定坐标系中按先横后纵读出点的有序数对，包含负值和零。",
+      "judgment": "看是否分别沿平行于另一轴的方向读刻度，并按横在前、纵在后记录。读数对调和漏写零均不达标。",
+      "exclusions": [
+        "不考函数值、运动后的坐标、距离反推或选择比例尺。"
+      ],
+      "prerequisites": [
+        {
+          "skillId": "math.junior.ordered-pair",
+          "reason": "先横后纵，不能互换两个分量。"
+        },
+        {
+          "skillId": "math.junior.signed-number-line",
+          "reason": "需根据零点、方向和刻度区分正、负、零。"
+        }
+      ],
+      "status": "draft"
+    },
+    {
+      "id": "math.junior.coordinates.quadrant",
+      "graphKey": "mathematics.junior.geometry.shapes-and-coordinates.cartesian-coordinate-system",
+      "title": "由坐标正负判断象限",
+      "mastery": "对两个分量均非零的点，能由横纵坐标符号确定所在象限，并说明为什么零分量不属于任何象限。",
+      "judgment": "至少辨析两组容易混淆的符号组合和一个含零反例；答对编号但未辨明两个符号，不视为充分证据。",
+      "exclusions": [
+        "不混入参数式恒正、轴距反求坐标、角平分线或函数图像。",
+        "从图上读位置的题只有确实检验符号与象限关系时才可用。"
+      ],
+      "prerequisites": [
+        {
+          "skillId": "math.junior.ordered-pair",
+          "reason": "先横后纵，不能互换两个分量。"
+        },
+        {
+          "skillId": "math.junior.signed-number-line",
+          "reason": "需根据零点、方向和刻度区分正、负、零。"
+        },
+        {
+          "skillId": "math.junior.quadrant-directions",
+          "reason": "需知道四个象限的编号及其方位。"
+        }
+      ],
+      "status": "draft",
+      "excludedSkills": [
+        "math.junior.linear-equation",
+        "math.junior.axis-distance",
+        "math.junior.square-nonnegative"
+      ]
+    },
+    {
+      "id": "math.junior.coordinates.axis",
+      "graphKey": "mathematics.junior.geometry.shapes-and-coordinates.cartesian-coordinate-system",
+      "title": "用零分量判断点在坐标轴上",
+      "mastery": "给出具体数对，能区分横轴、纵轴、原点和两轴之外的点。",
+      "judgment": "纵为零在横轴，横为零在纵轴，均零是两轴交点；用非零另一分量的对照题辨别把轴说反的错误。",
+      "exclusions": [
+        "不出含参坐标轴题、解方程、平行线或距离题。"
+      ],
+      "prerequisites": [
+        {
+          "skillId": "math.junior.ordered-pair",
+          "reason": "先横后纵，不能互换两个分量。"
+        },
+        {
+          "skillId": "math.junior.signed-number-line",
+          "reason": "需根据零点、方向和刻度区分正、负、零。"
+        }
+      ],
+      "status": "draft",
+      "excludedSkills": [
+        "math.junior.linear-equation",
+        "math.junior.axis-distance"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "math.junior.ordered-pair",
+      "subject": "mathematics",
+      "stage": "junior",
+      "title": "有序数对"
+    },
+    {
+      "id": "math.junior.signed-number-line",
+      "subject": "mathematics",
+      "stage": "junior",
+      "title": "带正负的数轴、方向和刻度"
+    },
+    {
+      "id": "math.junior.quadrant-directions",
+      "subject": "mathematics",
+      "stage": "junior",
+      "title": "四个象限编号和方位"
+    },
+    {
+      "id": "math.junior.square-nonnegative",
+      "subject": "mathematics",
+      "stage": "junior",
+      "title": "平方的非负性"
+    },
+    {
+      "id": "math.junior.linear-equation",
+      "subject": "mathematics",
+      "stage": "junior",
+      "title": "一元一次方程"
+    },
+    {
+      "id": "math.junior.axis-distance",
+      "subject": "mathematics",
+      "stage": "junior",
+      "title": "根据轴距反推坐标"
+    }
+  ]
+}
