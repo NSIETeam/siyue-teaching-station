@@ -1,0 +1,115 @@
+/* ============ 自动组讲义 · 页面样式 ============
+   只做这一页的布局与细节，配色全部取 app.css 的令牌（暖白纸感 + 深橙），
+   不另立一套主题；组件尽量复用 .btn / .input / .card 的形状。
+   打印时只留 .cv-result，外壳由 css/print.css 负责隐藏。
+*/
+
+.cv { display: flex; flex-direction: column; gap: 14px; }
+
+/* ---- 标题区 ---- */
+.cv-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.cv-intro h1 { font-size: 22px; line-height: 1.25; margin: 0; color: var(--ink); letter-spacing: -.01em; }
+.cv-inventory { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-3); }
+
+/* ---- 工具条 ---- */
+.cv-bar {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 12px 14px; background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--radius);
+}
+.cv-picks { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.cv-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+
+.cv-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink-3); }
+.cv-field .input { min-width: 0; }
+.cv-field-inline select { min-width: 6.2rem; }
+.cv-fields {
+  display: grid; grid-template-columns: minmax(5rem, 7.5rem) minmax(0, 1fr);
+  gap: 10px 14px; margin: 14px 0; align-items: end;
+}
+.cv-fields .cv-field { font-size: 12px; }
+.cv-fields .cv-wide { grid-column: 1 / -1; }
+
+/* ---- 状态行 ---- */
+.cv-status { min-height: 20px; font-size: 12.5px; color: var(--ink-3); padding: 0 2px; }
+.cv-status.error { color: var(--danger); }
+.cv-status .btn { margin-left: 6px; }
+
+/* ---- 两栏 ---- */
+.cv-grid { display: grid; grid-template-columns: minmax(220px, 27%) minmax(0, 1fr); gap: 14px; align-items: start; }
+.cv-panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px;
+}
+.cv-panel-head, .cv-edit-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.cv-panel-head h2 { font-size: 14px; margin: 0; color: var(--ink); }
+.cv-edit-head h2, .cv-edit-head h3 { font-size: 14px; margin: 0; color: var(--ink); }
+.cv-edit-head h3 { margin-top: 6px; }
+.cv-coverage { margin: 6px 0 8px; font-size: 12px; color: var(--ink-3); }
+
+.cv-lectures { display: flex; flex-direction: column; gap: 3px; max-height: 68vh; overflow: auto; }
+.cv-lecture {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left;
+  padding: 7px 8px; border: 1px solid transparent; border-radius: 4px;
+  background: none; color: var(--ink-2); font: inherit; cursor: pointer;
+}
+.cv-lecture:hover { background: var(--line-2); }
+.cv-lecture[aria-current="true"] { background: var(--primary-l); border-color: var(--line-strong); color: var(--brand); }
+.cv-lecture-no { flex: 0 0 2.6rem; font-size: 12px; color: var(--ink-3); }
+.cv-lecture-name { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.cv-badge {
+  font-size: 11px; color: var(--warn); border: 1px solid #e8d3ae;
+  background: #fdf6e9; border-radius: 3px; padding: 0 4px; white-space: nowrap;
+}
+
+.cv-editor { min-height: 240px; }
+.cv-origin { font-size: 12px; color: var(--ink-3); margin: 6px 0 12px; overflow-wrap: anywhere; }
+.cv-origin p { margin: 2px 0; }
+
+.cv-modules { display: grid; gap: 10px; margin-top: 10px; }
+.cv-module {
+  display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line-2);
+  border-radius: var(--radius); background: #fffefc;
+}
+.cv-module .cv-field { font-size: 12px; }
+.cv-module textarea { min-height: 3.6rem; width: 100%; resize: vertical; }
+.cv-module-order { font-size: 12px; color: var(--ink-3); }
+
+/* ---- 预览 ---- */
+.cv-result { margin-top: 4px; }
+.cv-result-title { font-size: 18px; margin: 0 0 14px; text-align: center; color: var(--ink); }
+.cv-result-lecture {
+  max-width: 820px; margin: 18px auto; padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.cv-result-lecture h3 { font-size: 16px; margin: 0 0 8px; }
+.cv-result-lecture h4 { font-size: 14px; margin: 14px 0 6px; }
+.cv-fragment { margin: 0 0 10px; }
+.cv-fragment figcaption { font-size: 11.5px; color: var(--ink-3); overflow-wrap: anywhere; }
+.cv-fragment img { display: block; width: 100%; height: auto; margin: 4px 0; background: #fff; }
+.cv-authored { border-left: 2px solid var(--line); padding-left: 10px; }
+.cv-authored h5 { margin: 0 0 4px; font-size: 12.5px; color: var(--ink-2); }
+.cv-authored p { margin: 0 0 7px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cv-authored summary { font-size: 12px; color: var(--ink-3); cursor: pointer; }
+
+/* ---- 窄屏 ---- */
+@media (max-width: 900px) {
+  .cv-grid { grid-template-columns: 1fr; }
+  .cv-lectures { max-height: 12rem; }
+  .cv-fields { grid-template-columns: 1fr; }
+  .cv-acts { width: 100%; margin-left: 0; }
+}
+
+/* ---- 打印：只留讲义 ---- */
+@media print {
+  .cv-intro, .cv-bar, .cv-status, .cv-grid { display: none !important; }
+  .cv { gap: 0; }
+  .cv-result { margin: 0; }
+  .cv-result-lecture { max-width: none; margin: 0; padding: 0; border: 0; }
+  .cv-result-lecture + .cv-result-lecture { break-before: page; }
+  .cv-result-lecture h3, .cv-result-lecture h4, .cv-authored h5, .cv-fragment figcaption { break-after: avoid; }
+  .cv-fragment img { max-height: 236mm; object-fit: contain; object-position: left top; }
+  .cv-screen { display: none !important; }
+}
