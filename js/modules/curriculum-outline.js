@@ -11,6 +11,8 @@
   const ROLES = { knowledge: '知识点', example: '例题', exercise: '练习题', test: '限时训练' };
   const GRADES = { 7: '初一', 8: '初二', 9: '初三' };
   const REGIONS = ['济南', '广州', '通用'];
+  const TIERS = ['S+', 'S', 'A', '超A', '自招', '推荐生', '双周班', '领航班'];
+  let slots = [];
   const PICKS = ['region', 'grade', 'season', 'tier'];
   const scopeOf = plan => (plan && plan.region ? plan.region + ' · ' : '');
   const SEASONS = { 春: '春季', 寒: '寒假', 秋: '秋季', 暑: '暑假' };
@@ -116,11 +118,32 @@
   }
 
   /* ---------------- 大纲控件 ---------------- */
+  function slotsFor(region, grade, season) {
+    return slots.filter(s => s.region === region && String(s.grade) === String(grade) && s.season === season);
+  }
+
+  /* 班型下拉只列这套「地区+年级+季节」库里真有的档，顺序按 S+ → 领航班 */
+  function fillTiers(region, grade, season, prefer) {
+    const list = slotsFor(region, grade, season);
+    const tiers = Array.from(new Set(list.map(s => s.tier)))
+      .sort((a, b) => TIERS.indexOf(a) - TIERS.indexOf(b));
+    const select = $('pick-tier');
+    select.replaceChildren.apply(select, tiers.map(function (tier) {
+      const option = node('option', tier);
+      option.value = tier;
+      return option;
+    }));
+    select.value = tiers.indexOf(prefer) >= 0 ? prefer : (tiers[0] || '');
+    return select.value;
+  }
+
   function syncSelectors() {
     if (!state.plan) return;
+    const plan = state.plan;
+    fillTiers(plan.region || '通用', plan.grade, plan.season, plan.tier);
     PICKS.forEach(function (id) {
       const control = $('pick-' + id);
-      if (control) control.value = state.plan[id] || (id === 'region' ? '通用' : '');
+      if (control) control.value = plan[id] || (id === 'region' ? '通用' : '');
     });
   }
 
@@ -566,11 +589,12 @@
 
     const bar = node('div', undefined, 'cv-bar');
     const picks = node('div', undefined, 'cv-picks');
+    /* 地区与班型由接口下发：库里没有的班型不出现，避免选到空课位 */
     picks.append(
-      pick('region', '地区', REGIONS.map(r => [r, r])),
+      pick('region', '地区', []),
       pick('grade', '年级', [['7', '初一'], ['8', '初二'], ['9', '初三']]),
       pick('season', '季节', [['春', '春季'], ['寒', '寒假'], ['秋', '秋季'], ['暑', '暑假']]),
-      pick('tier', '班型', [['A', 'A'], ['S', 'S'], ['S+', 'S+']])
+      pick('tier', '班型', [])
     );
     const acts = node('div', undefined, 'cv-acts');
     acts.append(
@@ -643,7 +667,13 @@
 
     const picks = PICKS.map(id => $('pick-' + id));
     picks.forEach(function (select) {
-      select.addEventListener('change', function () { void load(picks.map(s => s.value).join('-')); });
+      select.addEventListener('change', function () {
+        const region = $('pick-region').value, grade = $('pick-grade').value, season = $('pick-season').value;
+        if (select.id !== 'cv-pick-tier') fillTiers(region, grade, season, $('pick-tier').value);
+        const key = [region, grade, season, $('pick-tier').value].join('-');
+        if (!slots.some(s => s.key === key)) { say('这套课位还没有原稿，可切换地区或班型', true); return; }
+        void load(key);
+      });
     });
     $('save').addEventListener('click', () => void save());
     $('add').addEventListener('click', function () {
@@ -678,10 +708,17 @@
       const meta = await api('/');
       curriculum = meta.curriculum;
       root.querySelector('.cv-inventory').textContent = '历史讲义 ' + meta.counts.books + ' 份 · 已拆 ' + meta.counts.modules.toLocaleString('zh-CN') + ' 个知识点模块';
+      slots = meta.plans || [];
+      const regionSelect = $('pick-region');
+      regionSelect.replaceChildren.apply(regionSelect, (meta.regions && meta.regions.length ? meta.regions : REGIONS)
+        .map(function (region) { const option = node('option', region); option.value = region; return option; }));
       const requested = new URL(location.href).searchParams.get('plan');
-      const exists = meta.plans.some(p => p.key === requested);
-      const fallback = ['济南-7-春-S', '通用-7-春-S'].find(k => meta.plans.some(p => p.key === k));
-      await load(exists ? requested : fallback);
+      const guess = slots.find(s => s.key === requested)
+        || slots.find(s => s.key.indexOf('济南-7-春-') === 0)
+        || slots.find(s => s.key.indexOf('通用-7-春-') === 0)
+        || slots[0];
+      if (!guess) throw Error('讲义库还没有可用课位');
+      await load(guess.key);
     } catch (error) {
       if (error.status === 401) {
         say('请先登录教研工作台', true);
