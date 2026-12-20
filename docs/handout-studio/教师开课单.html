@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>全学科讲义工作室 · 教师开课单</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f5f5;color:#163344;font:15px/1.6 "Microsoft Yahei",sans-serif;margin:0}
+header{background:#143648;color:white;padding:26px max(5vw,calc((100vw - 1150px)/2))}h1{margin:0;font-size:27px}header p{margin:4px 0;color:#d5e6ec}main{width:92%;max-width:1150px;margin:22px auto 60px;display:grid;grid-template-columns:1.38fr 1fr;gap:22px;align-items:start}article,aside{background:white;border:1px solid #d4e2e2;border-radius:12px;padding:22px;margin-bottom:15px}aside{position:sticky;top:16px}h2{font-size:18px;margin:0 0 12px;color:#116965}label{display:block;font-weight:600;margin-top:8px}input,select,textarea{font:inherit;padding:8px 10px;width:100%;color:#163344;border:1px solid #bacbd1;border-radius:6px;margin:4px 0;background:#fff}textarea{resize:vertical}input[type=checkbox]{width:auto;accent-color:#14756b;transform:scale(1.14)}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.inline label{display:inline-block;font-weight:400;margin:6px 14px 2px 0}.tip{font-size:13px;color:#516a78;margin:6px 0}button{background:#126c64;font:inherit;color:white;border:0;border-radius:6px;padding:9px 16px;cursor:pointer;margin:5px 6px 5px 0}button.alt{background:#e5f2f0;color:#116059}button:focus-visible,textarea:focus,input:focus,select:focus{outline:2px solid #d08022}#result{font-size:14px;min-height:365px;background:#f9fbfb;line-height:1.7}#clock{color:#a44e17;font-weight:600}#status{color:#126c64}button:disabled{opacity:.5;cursor:default}@media(max-width:800px){main{display:block}aside{position:static}}@media(max-width:450px){.row{display:block}}
+</style>
+<header><h1>全学科讲义工作室　教师开课单</h1><p>填入已知条件，复制右侧任务给助手，再附资料。此页离线运行，不上传文件，刷新前请下载留存。</p></header>
+<main><form id="card" autocomplete="off"><article><h2>01　这次交付什么</h2>
+<div class="row"><label>需要助手做什么<select id="mode"><option>制作师生双版讲义</option><option>只建库和查缺</option><option>只做讲次计划和选材</option><option>只改版式，记录内容疑点</option><option>审校现有讲义并在副本纠错</option></select></label>
+<label>产品<select id="kind"><option>同步讲义</option><option>复习讲义</option><option>错题相似练习</option><option>专项训练</option><option>期末必刷题</option><option>考前模拟卷</option><option>项目与实践课</option></select></label></div>
+<div class="row"><label>学段<select id="level"><option>小学</option><option selected>初中</option><option>高中</option></select></label><label>学科<input id="subject" placeholder="如地理、音乐"></label></div>
+<label>地区、年级学期与班型<input id="grade" placeholder="请用班级代号，不填学生姓名"></label>
+<label>教材版本、年份、册次、章节<input id="book" placeholder="可直接提供教材目录截图"></label>
+<label>学到哪里、目标与排除内容<textarea id="scope" rows="3" placeholder="要让学生独立完成什么？哪些方法还没学？"></textarea></label></article>
+<article><h2>02　选材与时间</h2><div class="row"><label>讲次<input id="times" type="number" min="1" value="1"></label><label>每讲课内总分钟<input id="mins" type="number" min="1" placeholder="填真实课时"></label></div>
+<div class="row"><label>检测分钟<input id="pre" type="number" min="0" placeholder="未定可空"></label><label>训练分钟<input id="post" type="number" min="0" placeholder="未定可空"></label></div>
+<div class="inline"><label><input type="checkbox" id="inpre" checked> 检测计入课内</label><label><input type="checkbox" id="inpost"> 训练计入课内</label></div><div id="clock" aria-live="polite"></div>
+<p class="tip">A 常规　S 进阶　S+ 挑战。两行独立筛选，整行留空表示不限。</p>
+<div class="inline">知识点　<label><input type="checkbox" name="K" value="A"> A</label><label><input type="checkbox" name="K" value="S"> S</label><label><input type="checkbox" name="K" value="S+"> S+</label></div>
+<div class="inline">题型或任务　<label><input type="checkbox" name="Q" value="A"> A</label><label><input type="checkbox" name="Q" value="S"> S</label><label><input type="checkbox" name="Q" value="S+"> S+</label></div></article>
+<article><h2>03　哪些资料能用</h2><label>资料目录、附件与选材优先顺序<textarea id="files" rows="3" placeholder="教材目录、原讲义、带图原题及答案、评分标准、考情依据等"></textarea></label>
+<label>题源约定<select id="source"><option>只用原材料，缺件列出，不自行编题</option><option>允许在标明出处的基础上改编，单独标注</option><option>允许补充原创题，和原题分开标注</option></select></label>
+<label>答案约定<select id="answer"><option>缺原答单列，等待核实</option><option>可另行推导，注明依据和身份</option></select></label>
+<label>必选、禁用、学校模板、输出位置等<textarea id="extra" rows="3" placeholder="模拟卷可填总分、选做规则与时长，实践课可填安全要求"></textarea></label></article></form>
+<aside><h2>生成的讲义任务</h2><div id="tips" class="tip"></div>
+<textarea id="result" readonly aria-label="生成的讲义任务"></textarea>
+<button id="copy">复制任务</button><button class="alt" id="save">下载任务单</button>
+<div id="status" role="status"></div><p class="tip">已安装技能的老师可直接发送整段内容。其他老师可将任务单与已获许可的附件一同交给制作人。</p></aside></main>
+<script>
+const el=id=>document.getElementById(id),val=id=>el(id).value.trim(),sel=n=>Array.from(document.querySelectorAll('input[name="'+n+'"]:checked')).map(x=>x.value).join('、')||'不限';
+function update(){
+const m=val('mins'),a=val('pre'),b=val('post'),p=el('inpre').checked,h=el('inpost').checked;
+const left=Number(m)-(p?Number(a):0)-(h?Number(b):0),fixed=val('mode').includes('制作')||val('mode').includes('计划'),normal=['同步讲义','复习讲义','项目与实践课'].includes(val('kind'));
+let invalid=!el('card').checkValidity()||!val('times')||(fixed&&normal&&m&&left<=0);
+el('clock').textContent=invalid?'请检查分钟或讲数，课内须留出正文时间。':fixed&&normal&&m&&(!p||a)&&(!h||b)?'正文与收束可用 '+left+' 分钟。':'';
+let s=['$k12-handout-studio　请'+val('mode')+'。','产品为'+val('kind')+'，适用于'+val('level')+(val('subject')||'（学科待补）')+'。'];
+for(const [k,n] of [['grade','地区与班型'],['book','教材与章节'],['scope','范围和目标']])if(val(k))s.push(n+'　'+val(k));
+if(fixed){s.push('知识点难度　'+sel('K')+'。题型或任务难度　'+sel('Q')+'。');
+if(normal){s.push('共 '+val('times')+' 讲，每讲课内'+(m?m+'分钟':'时长待定')+'。');if(a)s.push('检测 '+a+' 分钟，'+(p?'计入课内。':'单独计时。'));if(b)s.push('训练 '+b+' 分钟，'+(h?'计入课内。':'单独计时。'))}
+else if(m)s.push('作答时间 '+m+' 分钟。');
+s.push(val('source')+'。'+val('answer')+'。')}
+if(val('files'))s.push('材料　'+val('files'));if(val('extra'))s.push('其他约定　'+val('extra'));
+if(val('mode').includes('制作'))s.push('交付可编辑师生版 Word、打印 PDF、来源和复核记录。');
+s.push('按已给资料先工作。对影响选材的缺件列清单，保留原始文件。');
+el('result').value=s.join('\n');el('save').disabled=el('copy').disabled=!!invalid;el('status').textContent='';
+el('tips').textContent=(!fixed?'请附现有文件。':({'考前模拟卷':'请附适用地区与年份的样卷、总分和选做规则。','项目与实践课':'请附设备清单、评价量规和安全条件。','错题相似练习':'请附匿名错题、错因和候选原题。'}[val('kind')]||'请附教材范围、原讲义和配套题目。'))}
+el('card').addEventListener('input',update);el('card').onsubmit=e=>e.preventDefault();update();
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('result').value);el('status').textContent='已复制，请附原件一同发送。'}catch{el('result').select();el('status').textContent='内容已选中，请按 Ctrl+C 或使用系统复制。'}};
+el('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',el('result').value],{type:'text/plain;charset=utf-8'}));a.download='教师开课单.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+</script></html>

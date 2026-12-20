@@ -1,0 +1,4 @@
+interface:
+  display_name: "全学科讲义工作室"
+  short_description: "按学段和教材整理选材，制作师生双版讲义，核查题源与版面并记录勘误"
+  default_prompt: "请用 $k12-handout-studio 读取我提供的教材范围和原始资料，按课时选材并制作师生双版讲义，附题源和复核记录。"
