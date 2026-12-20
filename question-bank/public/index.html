@@ -48,10 +48,10 @@
           <h2>2. 本批默认信息</h2>
           <div class="fields three"><label>学科<select id="batch-subject"></select></label><label>学段<select id="batch-stage"></select></label><label>年级<input id="batch-grade" placeholder="如：八年级"></label></div>
           <label>来源名称<input id="batch-source" placeholder="教材 / 试卷 / 教师原创名称"></label>
-          <div class="fields two"><label>授权说明<input id="batch-license" placeholder="校内使用 / 已获授权 / 原创"></label><label>来源类型<select id="batch-source-kind"><option value="teacher_provided">教师提供原题</option><option value="original">教师原创/明确改编</option><option value="licensed">已获授权资料</option><option value="school_internal">校内资料</option></select></label></div>
+          <div class="fields two"><label>授权说明<input id="batch-license" placeholder="教研室内使用 / 已获授权 / 原创"></label><label>来源类型<select id="batch-source-kind"><option value="teacher_provided">教师提供原题</option><option value="original">教师原创/明确改编</option><option value="licensed">已获授权资料</option><option value="school_internal">教研室内资料</option></select></label></div>
         </div>
       </div>
-      <label class="consent"><input id="batch-rights" type="checkbox">我确认拥有上传与校内教研使用权限，并已移除学生姓名、学号、联系方式等个人信息。</label>
+      <label class="consent"><input id="batch-rights" type="checkbox">我确认拥有上传与教研室教研使用权限，并已移除学生姓名、学号、联系方式等个人信息。</label>
       <div class="actions"><button id="validate-batch" class="primary" type="button" disabled>预检文件</button><button id="upload-batch" class="primary" type="button" disabled>确认上传到待复核题库</button></div>
       <div id="batch-summary" class="summary"></div><div id="batch-errors" class="issues"></div>
     </section>
@@ -67,7 +67,7 @@
         <label>知识点（用顿号或分号分隔）<input id="single-knowledge" placeholder="如：勾股定理；直角三角形"></label>
         <label>双轨难度依据<input id="single-difficulty-rationale" placeholder="相对本学段、已学方法和任务步骤说明定级原因"></label>
         <div class="fields two"><label>共用材料组<input id="single-material-group" placeholder="阅读/实验/听力组号"></label><label>共用材料<textarea id="single-material" rows="3"></textarea></label></div>
-        <div class="fields three"><label>来源类型<select id="single-source-kind"><option value="teacher_provided">教师提供原题</option><option value="original">教师原创/明确改编</option><option value="licensed">已获授权资料</option><option value="school_internal">校内资料</option></select></label><label>来源名称<input id="single-source" required></label><label>授权说明<input id="single-license" required placeholder="校内使用 / 已获授权 / 原创"></label></div>
+        <div class="fields three"><label>来源类型<select id="single-source-kind"><option value="teacher_provided">教师提供原题</option><option value="original">教师原创/明确改编</option><option value="licensed">已获授权资料</option><option value="school_internal">教研室内资料</option></select></label><label>来源名称<input id="single-source" required></label><label>授权说明<input id="single-license" required placeholder="教研室内使用 / 已获授权 / 原创"></label></div>
         <label>题目附件（最多8个，每个不超过5MB）<input id="single-assets" type="file" multiple accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/wav,video/mp4,application/pdf"></label>
         <label class="consent"><input id="single-rights" type="checkbox" required>我确认来源、授权与匿名化信息无误。缺答案或知识点的题会进入“待补全”。</label>
         <button class="primary" type="submit">预检并上传</button>

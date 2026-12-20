@@ -109,7 +109,7 @@ export function normalizeQuestion(input, {allowMissingRights = false} = {}) {
   }
   if (!['teacher_provided', 'original', 'licensed', 'school_internal'].includes(normalizedSource.kind)) issue(errors, 'source.kind', '来源类型不受支持');
   if (!normalizedSource.title) issue(errors, 'source.title', '来源名称必填；自编题也请标明教师原创');
-  if (!allowMissingRights && !normalizedSource.license) issue(warnings, 'source.license', '建议注明校内使用、已获授权或原创等许可范围');
+  if (!allowMissingRights && !normalizedSource.license) issue(warnings, 'source.license', '建议注明教研室内使用、已获授权或原创等许可范围');
   if (normalizedSource.url && !/^https?:\/\//i.test(normalizedSource.url)) issue(errors, 'source.url', '来源 URL 仅允许 http/https');
 
   const extensions = object(input.subjectExtensions) ? structuredClone(input.subjectExtensions) : {};

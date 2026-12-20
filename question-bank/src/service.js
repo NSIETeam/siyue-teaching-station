@@ -55,7 +55,7 @@ export class QuestionBankService {
 
   prepare({items, defaults = {}, rightsConfirmed}, uploaderId = null) {
     const errors = [], warnings = [];
-    if (rightsConfirmed !== true) errors.push({index: -1, path: 'rightsConfirmed', message: '必须确认拥有上传与校内教研使用权限，且已移除学生个人信息'});
+    if (rightsConfirmed !== true) errors.push({index: -1, path: 'rightsConfirmed', message: '必须确认拥有上传与教研室教研使用权限，且已移除学生个人信息'});
     if (!Array.isArray(items) || items.length < 1 || items.length > 200) {
       errors.push({index: -1, path: 'items', message: '每批必须包含1至200道题'});
       return {errors, warnings, entries: [], duplicates: []};

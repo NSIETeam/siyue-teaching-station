@@ -21,7 +21,7 @@ test('未配置白名单时 /mcp 只接受本机 Host，配置后严格匹配', 
     body: {jsonrpc: '2.0', id: 1, method: 'tools/list'}});
   assert.equal(ok.status, 200);
 
-  const strict = await startTestServer(t, {mcpAllowedHosts: ['question-bank.school.example']});
+  const strict = await startTestServer(t, {mcpAllowedHosts: ['question-bank.teaching.example']});
   const denied = await request(strict.baseUrl, '/mcp', {method: 'POST', token: agent, headers: mcpHeaders,
     body: {jsonrpc: '2.0', id: 1, method: 'tools/list'}});
   assert.equal(denied.status, 403, 'Host 不在白名单必须拒绝');

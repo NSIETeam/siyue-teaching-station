@@ -1,6 +1,6 @@
 # 思跃多学科题库上传框架
 
-这是 [HF-11 全学科讲义工作室](../issues/HF-11.md) 第 4 阶段“题目入库”的可运行参考实现。它不替换现有 `.NET API/Worker`，也不会随 GitHub 合并自动发布正式站。目的是先统一教师与 Agent 的数据口径，再由发布门禁接入学校正式账号、存储和审核体系。
+这是 [HF-11 全学科讲义工作室](../issues/HF-11.md) 第 4 阶段“题目入库”的可运行参考实现。它不替换现有 `.NET API/Worker`，也不会随 GitHub 合并自动发布正式站。目的是先统一教师与 Agent 的数据口径，再由发布门禁接入教研室正式账号、存储和审核体系。
 
 ## 1. 框架边界
 
@@ -52,7 +52,7 @@ npm start
 
 数据写入 `question-bank/.data/`，已被 `.gitignore` 排除。真实 `.env`、令牌、题库数据库和附件不会提交 GitHub。
 
-**其他机器访问必须走 HTTPS**：`QB_HOST=0.0.0.0` 只是让服务监听全部网卡，明文 HTTP 不能直接给教师用；请由学校网关终止 HTTPS 后反向代理。浏览器在非安全上下文下部分能力受限，页面已对 `crypto.randomUUID` 做降级，但仍建议 HTTPS。
+**其他机器访问必须走 HTTPS**：`QB_HOST=0.0.0.0` 只是让服务监听全部网卡，明文 HTTP 不能直接给教师用；请由教研室网关终止 HTTPS 后反向代理。浏览器在非安全上下文下部分能力受限，页面已对 `crypto.randomUUID` 做降级，但仍建议 HTTPS。
 
 ### 教师使用
 
@@ -75,7 +75,7 @@ npm start
 | POST | `/api/uploads/validate` | teacher/agent | 只预检，不写入 |
 | POST | `/api/uploads` | teacher/agent | 上传批次，支持幂等 `requestId` |
 | GET | `/api/batches`、`/api/batches/:id` | 本人/reviewer | 批次与审核状态，`limit`/`offset` 分页 |
-| GET | `/api/questions?scope=mine|shared|review` | 按角色 | 我的、校内已审、待复核题目，`limit`/`offset` 分页 |
+| GET | `/api/questions?scope=mine|shared|review` | 按角色 | 我的、教研室内已审、待复核题目，`limit`/`offset` 分页 |
 | POST | `/api/reviews/:id` | reviewer | `approve` 或 `reject` |
 | GET | `/api/stats` | reviewer | 全库各状态计数 |
 | GET | `/api/assets/:id` | 本人/reviewer/共享可见者 | 受权读取附件 |
@@ -116,24 +116,24 @@ npm start
 }
 ```
 
-用户级配置为 `~/.workbuddy/mcp.json`，项目级为 `<项目目录>/.workbuddy/mcp.json`。保存后按界面提示信任/启用，绿色状态表示连接成功。stdio 模式仍需要题库 HTTP 服务运行，因为身份、校验和数据都留在学校服务端。
+用户级配置为 `~/.workbuddy/mcp.json`，项目级为 `<项目目录>/.workbuddy/mcp.json`。保存后按界面提示信任/启用，绿色状态表示连接成功。stdio 模式仍需要题库 HTTP 服务运行，因为身份、校验和数据都留在教研室服务端。
 
-### 方式 B：学校 HTTPS 远程 MCP
+### 方式 B：教研室 HTTPS 远程 MCP
 
-由管理员把 `/mcp` 反向代理到学校 HTTPS 域名，并在 `.env` 配置：
+由管理员把 `/mcp` 反向代理到教研室 HTTPS 域名，并在 `.env` 配置：
 
 ```ini
-QB_MCP_ALLOWED_HOSTS=question-bank.school.example
-QB_MCP_ALLOWED_ORIGINS=https://question-bank.school.example
+QB_MCP_ALLOWED_HOSTS=question-bank.teaching.example
+QB_MCP_ALLOWED_ORIGINS=https://question-bank.teaching.example
 ```
 
-带非默认端口时 Host 也要写全（如 `question-bank.school.example:8443`）。**未配置 `QB_MCP_ALLOWED_HOSTS` 时 `/mcp` 只接受本机 Host**；任何跨站 `Origin` 一律拒绝。不要将裸 HTTP 直接暴露到公网。
+带非默认端口时 Host 也要写全（如 `question-bank.teaching.example:8443`）。**未配置 `QB_MCP_ALLOWED_HOSTS` 时 `/mcp` 只接受本机 Host**；任何跨站 `Origin` 一律拒绝。不要将裸 HTTP 直接暴露到公网。
 
 ```json
 {
   "mcpServers": {
     "siyue-question-bank": {
-      "url": "https://实际学校域名/mcp",
+      "url": "https://实际教研室域名/mcp",
       "headers": {
         "Authorization": "Bearer 替换为实际Agent令牌"
       }
@@ -167,7 +167,7 @@ npm test
 
 ## 6. 上线前仍需接入
 
-- 用学校统一登录替换静态令牌，落实教师、学科复核员、班级和校区数据权限。
+- 用教研室统一登录替换静态令牌，落实教师、学科复核员、班级和校区数据权限。
 - 将 SQLite 适配为正式数据库/对象存储，增加版本修订、补题编辑、审核签名、审计日志和备份。
 - 复核员当前不分学科：任何 `reviewer` 令牌可审核全学科题目，正式上线需按学科授权。
 - Word/PDF/扫描件 OCR 与公式识别不在本框架内；识别结果必须对照原件复核。

@@ -27,7 +27,7 @@ if (host !== '127.0.0.1' && host !== 'localhost' && !mcpAllowedHosts.length) {
   console.warn('对外提供 MCP 时请在 HTTPS 反向代理后配置 QB_MCP_ALLOWED_HOSTS 与 QB_MCP_ALLOWED_ORIGINS。');
 }
 if (host !== '127.0.0.1' && host !== 'localhost') {
-  console.warn('警告：当前为明文 HTTP。对外提供服务必须由学校网关终止 HTTPS，不要把裸 HTTP 暴露到公网。');
+  console.warn('警告：当前为明文 HTTP。对外提供服务必须由教研室网关终止 HTTPS，不要把裸 HTTP 暴露到公网。');
 }
 
 const {server} = createQuestionBankServer({dataDir, users, mcpAllowedHosts, mcpAllowedOrigins});

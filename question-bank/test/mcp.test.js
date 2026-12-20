@@ -36,7 +36,7 @@ test('远程 Streamable HTTP MCP 实际完成目录、预检、上传和批次�
   assert.equal(batch.id, uploaded.id);
 });
 
-test('本地 stdio MCP 通过学校服务完成上传，不能读取其他身份批次', {timeout: 20000}, async t => {
+test('本地 stdio MCP 通过教研室题库服务完成上传，不能读取其他身份批次', {timeout: 20000}, async t => {
   const {baseUrl, service} = await startTestServer(t);
   const mcp = client();
   const transport = new StdioClientTransport({

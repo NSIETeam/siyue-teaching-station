@@ -14,7 +14,7 @@ export const sourceKinds = [
   {code: 'teacher_provided', name: '教师提供原题'},
   {code: 'original', name: '教师原创/明确改编'},
   {code: 'licensed', name: '已获授权资料'},
-  {code: 'school_internal', name: '校内资料'}
+  {code: 'school_internal', name: '教研室内资料'}
 ];
 
 const aliases = new Map([
