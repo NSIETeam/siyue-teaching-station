@@ -1,5 +1,7 @@
 import {timingSafeEqual} from 'node:crypto';
 
+const PLACEHOLDER = /replace-with|your-token|changeme|示例令牌|占位/i;
+
 function sameToken(left, right) {
   const a = Buffer.from(left), b = Buffer.from(right);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -17,9 +19,17 @@ export function usersFromEnv(env = process.env) {
     for (const user of extra) users.push(user);
   }
   for (const user of users) {
-    if (!user.token || user.token.length < 16 || !user.id || !['teacher', 'reviewer', 'agent'].includes(user.role)) {
+    if (!user.token || typeof user.token !== 'string' || user.token.length < 16 || !user.id || !['teacher', 'reviewer', 'agent'].includes(user.role)) {
       throw new Error('令牌至少16个字符，且必须配置 id、role=teacher/reviewer/agent');
     }
+    if (PLACEHOLDER.test(user.token)) {
+      throw new Error(`身份 ${user.id} 仍在使用 .env.example 的占位令牌；请改为管理员生成的随机令牌后重启服务。`);
+    }
+  }
+  const ids = new Set();
+  for (const user of users) {
+    if (ids.has(user.id)) throw new Error(`身份 id 重复：${user.id}`);
+    ids.add(user.id);
   }
   return users;
 }

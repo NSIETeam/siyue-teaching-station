@@ -16,29 +16,41 @@ const columns = {
   '署名': 'attribution', '来源URL': 'sourceUrl', '学科扩展JSON': 'subjectExtensions', '可见范围': 'visibility', '去重组': 'dedupeGroup'
 };
 
-export function parseCsv(text) {
+/**
+ * 解析 CSV，同时保留每一行在原文件中的真实起始行号（含空行、含引号内换行）。
+ * 返回 [{cells, line}]；line 从 1 开始，与 Excel 左侧行号一致。
+ */
+export function parseCsvRows(text) {
   const source = String(text ?? '').replace(/^\uFEFF/, '');
   const rows = [];
-  let row = [], field = '', quoted = false;
+  let row = [], field = '', quoted = false, line = 1, rowLine = 1;
+  const isNewline = (char, next) => char === '\n' || (char === '\r' && next !== '\n');
   for (let i = 0; i < source.length; i++) {
     const char = source[i];
     if (quoted) {
       if (char === '"' && source[i + 1] === '"') { field += '"'; i++; }
       else if (char === '"') quoted = false;
-      else field += char;
+      else { if (isNewline(char, source[i + 1])) line++; field += char; }
     } else if (char === '"') quoted = true;
     else if (char === ',') { row.push(field); field = ''; }
     else if (char === '\n' || char === '\r') {
       if (char === '\r' && source[i + 1] === '\n') i++;
       row.push(field); field = '';
-      if (row.some(cell => cell.trim())) rows.push(row);
+      if (row.some(cell => cell.trim())) rows.push({cells: row, line: rowLine});
       row = [];
+      line++;
+      rowLine = line;
     } else field += char;
   }
   if (quoted) throw new Error('CSV 存在未闭合的引号');
   row.push(field);
-  if (row.some(cell => cell.trim())) rows.push(row);
+  if (row.some(cell => cell.trim())) rows.push({cells: row, line: rowLine});
   return rows;
+}
+
+/** 兼容旧调用：只返回单元格数组。 */
+export function parseCsv(text) {
+  return parseCsvRows(text).map(row => row.cells);
 }
 
 function parseOptions(value, errors, row) {
@@ -58,18 +70,25 @@ function parseOptions(value, errors, row) {
 }
 
 export function csvToQuestions(text) {
-  const rows = parseCsv(text);
-  if (!rows.length) return {items: [], errors: [{row: 1, path: '', message: 'CSV 没有表头'}], warnings: []};
-  const headers = rows[0].map(value => value.trim());
-  const mapped = headers.map(header => columns[header] ?? null);
+  const source = String(text ?? '');
   const errors = [], warnings = [];
-  headers.forEach((header, index) => { if (!mapped[index]) warnings.push({row: 1, path: header, message: '未识别列将忽略'}); });
-  if (!mapped.includes('stem')) errors.push({row: 1, path: 'stem', message: '缺少“题干”列'});
+  if ((source.match(/\uFFFD/g) ?? []).length > 8) {
+    errors.push({row: 1, path: '', message: '文件不是 UTF-8 编码（出现大量乱码）。请在 Excel 中“另存为 → CSV UTF-8（逗号分隔）”后重试。'});
+    return {items: [], errors, warnings};
+  }
+  let rows;
+  try { rows = parseCsvRows(source); }
+  catch (error) { return {items: [], errors: [{row: 1, path: '', message: error.message}], warnings}; }
+  if (!rows.length) return {items: [], errors: [{row: 1, path: '', message: 'CSV 没有表头'}], warnings};
+  const headers = rows[0].cells.map(value => value.trim());
+  const mapped = headers.map(header => columns[header] ?? null);
+  headers.forEach((header, index) => { if (!mapped[index]) warnings.push({row: rows[0].line, path: header, message: '未识别列将忽略'}); });
+  if (!mapped.includes('stem')) errors.push({row: rows[0].line, path: 'stem', message: '缺少“题干”列'});
   const items = [];
   for (let r = 1; r < rows.length; r++) {
+    const {cells, line: row} = rows[r];
     const record = {};
-    headers.forEach((_, index) => { if (mapped[index]) record[mapped[index]] = rows[r][index] ?? ''; });
-    const row = r + 1;
+    headers.forEach((_, index) => { if (mapped[index]) record[mapped[index]] = cells[index] ?? ''; });
     const knowledgeNames = String(record.knowledgePoints ?? '').split(/[;；、]/).map(v => v.trim()).filter(Boolean);
     const knowledgeIds = String(record.knowledgeIds ?? '').split(/[;；、]/).map(v => v.trim()).filter(Boolean);
     let extensions = {};

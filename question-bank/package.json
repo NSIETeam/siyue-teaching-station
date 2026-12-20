@@ -1,6 +1,6 @@
 {
   "name": "@siyue/question-bank-framework",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "思跃多学科题库教师上传与 Agent MCP 接入框架",

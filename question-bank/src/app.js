@@ -7,6 +7,7 @@ import {HttpError, QuestionBankService} from './service.js';
 import {createMcpServer} from './mcp.js';
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 
+const MAX_BODY = 32 * 1024 * 1024;
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
@@ -18,12 +19,50 @@ const json = (res, status, data) => {
   res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store'});
   res.end(body);
 };
+
+/** 滑动窗口限流：按 key 统计 windowMs 内的请求数。 */
+function rateLimiter(windowMs, max) {
+  const hits = new Map();
+  return {
+    take(key) {
+      const now = Date.now();
+      const list = (hits.get(key) ?? []).filter(time => now - time < windowMs);
+      if (list.length >= max) { hits.set(key, list); return false; }
+      list.push(now); hits.set(key, list);
+      if (hits.size > 5000) for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] >= windowMs) hits.delete(k);
+      return true;
+    }
+  };
+}
+
+/** 并发闸门：同一时刻最多允许 limit 个上传请求进入。 */
+function semaphore(limit) {
+  let active = 0;
+  return {
+    acquire() { if (active >= limit) return false; active++; return true; },
+    release() { active = Math.max(0, active - 1); }
+  };
+}
+
+const intParam = (value, fallback, min, max) => {
+  const parsed = Number.parseInt(value ?? '', 10);
+  if (!Number.isInteger(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
+};
+
+/** 按声明的 Content-Length 预拒超大请求，避免先读满 32MB 再判断。 */
+export function checkContentLength(headers, max = MAX_BODY) {
+  const declared = Number.parseInt(headers['content-length'] ?? '', 10);
+  if (Number.isInteger(declared) && declared > max) throw new HttpError(413, '请求超过32MB上限');
+}
+
 async function body(req) {
+  checkContentLength(req.headers);
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 32 * 1024 * 1024) throw new HttpError(413, '请求超过32MB上限');
+    if (size > MAX_BODY) throw new HttpError(413, '请求超过32MB上限');
     chunks.push(chunk);
   }
   if (!chunks.length) return {};
@@ -53,27 +92,48 @@ function requireRole(user, roles) {
   if (!roles.includes(user.role)) throw new HttpError(403, '当前角色无权执行此操作');
 }
 
-async function mcp(req, res, service, user, parsedBody, allowedHosts) {
+async function mcp(req, res, service, user, parsedBody, mcpGuard) {
   requireRole(user, ['agent']);
+  if (!mcpGuard(req)) throw new HttpError(403, 'MCP 请求的 Host 或 Origin 不在白名单内');
   const server = createMcpServer({
     catalog: () => catalog(), schema: () => questionSchema,
-    validate: input => service.validate(input),
+    validate: input => service.validate(input, user),
     upload: input => service.upload(user, input, 'mcp'),
     batch: id => service.batch(user, id)
   });
-  const transport = new StreamableHTTPServerTransport({sessionIdGenerator: undefined, enableJsonResponse: true, ...(allowedHosts?.length ? {allowedHosts} : {})});
+  const transport = new StreamableHTTPServerTransport({sessionIdGenerator: undefined, enableJsonResponse: true});
   res.on('close', () => { transport.close(); server.close(); });
   await server.connect(transport);
   await transport.handleRequest(req, res, parsedBody);
 }
 
-export function createQuestionBankServer({dataDir, users, mcpAllowedHosts}) {
+export function createQuestionBankServer({dataDir, users, mcpAllowedHosts = [], mcpAllowedOrigins = []}) {
   const service = new QuestionBankService({dataDir});
+  const general = rateLimiter(60_000, 240);
+  const authFailures = rateLimiter(60_000, 20);
+  const uploads = rateLimiter(60_000, 30);
+  const uploadGate = semaphore(3);
+  const localHosts = ['127.0.0.1', 'localhost', '[::1]', '::1'];
+  const mcpGuard = req => {
+    const host = String(req.headers.host ?? '').toLowerCase();
+    const hostname = host.replace(/:\d+$/, '');
+    const origin = String(req.headers.origin ?? '').toLowerCase();
+    // 未配置白名单时只接受本机访问，避免裸 HTTP 直接暴露 /mcp。
+    if (!mcpAllowedHosts.length && !localHosts.includes(hostname)) return false;
+    if (mcpAllowedHosts.length && !mcpAllowedHosts.some(allowed => allowed.toLowerCase() === host)) return false;
+    if (origin && mcpAllowedOrigins.length && !mcpAllowedOrigins.some(allowed => allowed.toLowerCase() === origin)) return false;
+    if (origin && !mcpAllowedOrigins.length) {
+      try { if (new URL(origin).host.toLowerCase() !== host) return false; } catch { return false; }
+    }
+    return true;
+  };
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
     try {
+      const client = req.socket.remoteAddress ?? 'unknown';
+      if (!general.take(client)) throw new HttpError(429, '请求过于频繁，请稍后再试');
       const url = new URL(req.url, 'http://localhost');
       if (staticFiles.has(url.pathname) && req.method === 'GET') {
         const [name, type] = staticFiles.get(url.pathname);
@@ -87,33 +147,48 @@ export function createQuestionBankServer({dataDir, users, mcpAllowedHosts}) {
         res.writeHead(200, {'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': "attachment; filename*=UTF-8''questions-template.csv"}); res.end(csvTemplate()); return;
       }
       const user = bearerUser(req, users);
-      if (!user) throw new HttpError(401, '请提供有效的 Bearer 令牌');
+      if (!user) {
+        if (!authFailures.take(client)) throw new HttpError(429, '认证失败次数过多，请一分钟后再试');
+        throw new HttpError(401, '请提供有效的 Bearer 令牌');
+      }
       if (url.pathname === '/mcp') {
         if (!['POST', 'GET', 'DELETE'].includes(req.method)) throw new HttpError(405, 'MCP 方法不支持');
         const parsedBody = req.method === 'POST' ? await body(req) : undefined;
-        await mcp(req, res, service, user, parsedBody, mcpAllowedHosts); return;
+        await mcp(req, res, service, user, parsedBody, mcpGuard); return;
       }
       if (url.pathname === '/api/me' && req.method === 'GET') { json(res, 200, publicUser(user)); return; }
-      if (url.pathname === '/api/stats' && req.method === 'GET') { json(res, 200, service.stats()); return; }
+      if (url.pathname === '/api/stats' && req.method === 'GET') {
+        requireRole(user, ['reviewer']); json(res, 200, service.stats()); return;
+      }
       if (url.pathname === '/api/uploads/validate' && req.method === 'POST') {
         requireRole(user, ['teacher', 'agent']);
         const input = uploadInput(await body(req));
-        const result = service.validate(input);
+        const result = service.validate(input, user);
         result.errors.unshift(...input.parseErrors); result.warnings.unshift(...input.parseWarnings);
         result.valid = result.errors.length === 0; json(res, 200, result); return;
       }
       if (url.pathname === '/api/uploads' && req.method === 'POST') {
-        const input = uploadInput(await body(req));
-        if (input.parseErrors.length) throw new HttpError(422, '文件解析失败，本批次未写入', {errors: input.parseErrors});
-        json(res, 201, service.upload(user, input, 'teacher')); return;
+        requireRole(user, ['teacher', 'agent']);
+        if (!uploads.take(user.id)) throw new HttpError(429, '上传过于频繁，请稍后再试');
+        if (!uploadGate.acquire()) throw new HttpError(429, '服务器正在处理其他上传，请稍后再试');
+        try {
+          const input = uploadInput(await body(req));
+          if (input.parseErrors.length) throw new HttpError(422, '文件解析失败，本批次未写入', {errors: input.parseErrors});
+          json(res, 201, service.upload(user, input, user.role === 'agent' ? 'mcp' : 'teacher')); return;
+        } finally { uploadGate.release(); }
       }
-      if (url.pathname === '/api/batches' && req.method === 'GET') { json(res, 200, service.batches(user)); return; }
+      if (url.pathname === '/api/batches' && req.method === 'GET') {
+        json(res, 200, service.batches(user, {limit: intParam(url.searchParams.get('limit'), 30, 1, 100),
+          offset: intParam(url.searchParams.get('offset'), 0, 0, 100000)})); return;
+      }
       const batch = /^\/api\/batches\/([a-f0-9-]{36})$/.exec(url.pathname);
       if (batch && req.method === 'GET') { json(res, 200, service.batch(user, batch[1])); return; }
       if (url.pathname === '/api/questions' && req.method === 'GET') {
         json(res, 200, service.questions(user, {scope: url.searchParams.get('scope') ?? 'mine',
           subject: url.searchParams.get('subject') ?? undefined, stage: url.searchParams.get('stage') ?? undefined,
-          status: url.searchParams.get('status') ?? undefined})); return;
+          status: url.searchParams.get('status') ?? undefined,
+          limit: intParam(url.searchParams.get('limit'), 50, 1, 100),
+          offset: intParam(url.searchParams.get('offset'), 0, 0, 100000)})); return;
       }
       const review = /^\/api\/reviews\/([a-f0-9-]{36})$/.exec(url.pathname);
       if (review && req.method === 'POST') { json(res, 200, service.review(user, review[1], await body(req))); return; }

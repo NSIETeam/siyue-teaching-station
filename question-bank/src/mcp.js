@@ -4,13 +4,33 @@ import {CSV_HEADERS} from './csv.js';
 
 const itemsShape = z.array(z.record(z.string(), z.unknown())).min(1).max(200);
 const defaultsShape = z.record(z.string(), z.unknown()).optional();
-const reply = async data => {
-  const result = await data;
-  return {content: [{type: 'text', text: JSON.stringify(result, null, 2)}], structuredContent: result};
+
+/** 统一返回：结构化内容为主，文本仅保留摘要，避免 200 题全文重复回传。 */
+const reply = async (data, summarize) => {
+  try {
+    const result = await data;
+    const text = summarize ? summarize(result) : JSON.stringify(result);
+    return {content: [{type: 'text', text}], structuredContent: result};
+  } catch (error) {
+    const status = error?.status;
+    const message = status && status < 500 ? error.message : '题库服务处理失败，请稍后重试或联系管理员';
+    const details = status && status < 500 ? error.details : undefined;
+    return {isError: true, content: [{type: 'text', text: details ? `${message}：${JSON.stringify(details)}` : message}]};
+  }
 };
+const uploadSummary = result => JSON.stringify({
+  id: result.id, accepted: result.accepted, duplicates: result.duplicates, idempotent: result.idempotent,
+  duplicateItems: result.duplicateItems ?? [],
+  questions: (result.questions ?? []).map(q => ({id: q.id, status: q.status, subject: q.subject, grade: q.grade}))
+});
+const validateSummary = result => JSON.stringify({
+  valid: result.valid, total: result.total, accepted: result.accepted,
+  duplicates: result.duplicates, errors: result.errors, warnings: result.warnings,
+  items: (result.items ?? []).map(item => ({index: item.index, status: item.status, completeness: item.completeness}))
+});
 
 export function createMcpServer(actions) {
-  const server = new McpServer({name: 'siyue-question-bank', version: '0.1.0'}, {
+  const server = new McpServer({name: 'siyue-question-bank', version: '0.2.0'}, {
     instructions: '思跃多学科题库上传入口。先读目录与 Schema，再校验，最后携带唯一 requestId 上传。所有题目只进入待补全或待复核，MCP 不提供发布权限。'
   });
   server.registerTool('question_bank_catalog', {
@@ -23,15 +43,17 @@ export function createMcpServer(actions) {
     title: '读取题目 Schema 与 CSV 表头',
     description: '返回完整 JSON Schema、CSV 列名及关键规则。学科扩展放 subjectExtensions，共用材料放 material。',
     inputSchema: {}
-  }, async () => reply({questionSchema: actions.schema(), csvHeaders: CSV_HEADERS,
+  }, async () => reply({
+    questionSchema: actions.schema(), csvHeaders: CSV_HEADERS,
     rules: ['schemaVersion=1.0', '知识难度与题型难度分别填写', '上传前移除学生姓名、学号、手机号等个人信息',
-      'rightsConfirmed 必须为 true', '缺答案、知识点或难度依据时仅进入 needs_completion', 'Agent 不能审核或直接发布']}));
+      'rightsConfirmed 必须为 true', '缺答案、知识点或难度依据时仅进入 needs_completion', 'Agent 不能审核或直接发布']
+  }));
 
   server.registerTool('question_bank_validate', {
     title: '预检题目但不入库',
     description: '校验字段、学科适配、附件、隐私风险和完全重复题；不写入数据库。建议每批上传前先调用。',
     inputSchema: {items: itemsShape, defaults: defaultsShape, rightsConfirmed: z.literal(true)}
-  }, async input => reply(actions.validate(input)));
+  }, async input => reply(actions.validate(input), validateSummary));
 
   server.registerTool('question_bank_upload', {
     title: '上传题目到待复核题库',
@@ -40,7 +62,7 @@ export function createMcpServer(actions) {
       items: itemsShape, defaults: defaultsShape, rightsConfirmed: z.literal(true),
       requestId: z.string().regex(/^[A-Za-z0-9._:-]{8,128}$/), fileName: z.string().max(300).optional()
     }
-  }, async input => reply(actions.upload(input)));
+  }, async input => reply(actions.upload(input), uploadSummary));
 
   server.registerTool('question_bank_batch_status', {
     title: '查询本人上传批次',

@@ -34,22 +34,35 @@ npm install
 npm start
 ```
 
+生成随机令牌（PowerShell，输出 44 字符）：
+
+```powershell
+[Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
+```
+
+**占位令牌会直接拒绝启动**：`replace-with-*` 等示例值不再被接受，服务会打印中文原因并退出，避免带着全网公开的令牌上线。
+
+**多位教师必须各配独立身份**：共用一个 `QB_TEACHER_TOKEN` 时所有教师都是同一 `teacher-demo`，批次归属与"教师隔离"都不成立。用 `QB_TOKENS_JSON` 为每位教师配置独立 `token/id/name/role`。
+
 默认地址：
 
 - 教师上传页：`http://127.0.0.1:8787/`
 - 健康检查：`http://127.0.0.1:8787/api/health`
 - 远程 MCP：`http://127.0.0.1:8787/mcp`
 
-数据写入 `question-bank/.data/`，已被 `.gitignore` 排除。真实 `.env`、令牌、题库数据库和附件不会提交 GitHub。不要把示例令牌用于实际环境。
+数据写入 `question-bank/.data/`，已被 `.gitignore` 排除。真实 `.env`、令牌、题库数据库和附件不会提交 GitHub。
+
+**其他机器访问必须走 HTTPS**：`QB_HOST=0.0.0.0` 只是让服务监听全部网卡，明文 HTTP 不能直接给教师用；请由学校网关终止 HTTPS 后反向代理。浏览器在非安全上下文下部分能力受限，页面已对 `crypto.randomUUID` 做降级，但仍建议 HTTPS。
 
 ### 教师使用
 
-1. **批量**：下载空白 CSV，按中文表头填写；或上传符合 Schema 的 JSON。Excel 请先另存为 UTF-8 CSV。
+1. **批量**：下载空白 CSV，按中文表头填写；或上传符合 Schema 的 JSON。Excel 请先另存为 **UTF-8 CSV**；非 UTF-8 文件会直接提示重新另存。
 2. 填本批默认学科、学段、年级、来源与许可，勾选授权和匿名化确认。
-3. 先“预检文件”。任何字段错误都会使整批不写入；完全重复题单独列出并跳过。
+3. 先"预检文件"。任何字段错误都会使整批不写入；完全重复题单独列出并跳过。
 4. 确认上传后，完整题进入 `pending_review`；缺答案、知识点或难度依据的题进入 `needs_completion`。
-5. **单题**：可录入文字和最多 8 个图/音/视频/PDF 附件，每个不超过 5MB。每批最多 200 题，请求体上限 32MB。
-6. 复核员登录后进入“学科复核”，通过或填写原因退回。当前框架不提供网页补题编辑器，缺项应由上传者修正后生成新批次。
+5. **单题**：可录入文字和最多 8 个图/音/视频/PDF 附件，每个不超过 5MB、每题合计不超过 20MB。每批最多 200 题，请求体上限 32MB。
+6. 复核员登录后进入"学科复核"，可直接查看题目附件，通过或填写原因退回。列表按 20 题分页，超过 50 题也能翻完。
+7. 报错行号与 Excel 左侧行号一致（含空行与引号内换行）。当前框架不提供网页补题编辑器，缺项应由上传者修正后生成新批次。
 
 ## 3. 核心 API
 
@@ -61,12 +74,16 @@ npm start
 | GET | `/api/schema` | 公开目录 | JSON Schema |
 | POST | `/api/uploads/validate` | teacher/agent | 只预检，不写入 |
 | POST | `/api/uploads` | teacher/agent | 上传批次，支持幂等 `requestId` |
-| GET | `/api/batches`、`/api/batches/:id` | 本人/reviewer | 批次与审核状态 |
-| GET | `/api/questions?scope=mine|shared|review` | 按角色 | 我的、校内已审、待复核题目 |
+| GET | `/api/batches`、`/api/batches/:id` | 本人/reviewer | 批次与审核状态，`limit`/`offset` 分页 |
+| GET | `/api/questions?scope=mine|shared|review` | 按角色 | 我的、校内已审、待复核题目，`limit`/`offset` 分页 |
 | POST | `/api/reviews/:id` | reviewer | `approve` 或 `reject` |
+| GET | `/api/stats` | reviewer | 全库各状态计数 |
 | GET | `/api/assets/:id` | 本人/reviewer/共享可见者 | 受权读取附件 |
 
-`requestId` 推荐 UUID。同一上传者用相同编号和相同内容重试会返回原批次；同编号不同内容返回 409。
+`requestId` 推荐 UUID。同一上传者用相同编号和相同内容重试会返回原批次（键顺序不同也视为相同内容）；同编号不同内容返回 409。
+
+**限流**：单 IP 每分钟 240 次请求、认证失败每分钟 20 次、单身份每分钟 30 次上传，上传并发最多 3 个；超限返回 429。
+
 
 ## 4. Agent MCP 连接
 
@@ -103,7 +120,14 @@ npm start
 
 ### 方式 B：学校 HTTPS 远程 MCP
 
-由管理员把 `/mcp` 反向代理到学校 HTTPS 域名，并在 `.env` 配置 `QB_MCP_ALLOWED_HOSTS=实际域名`（带非默认端口时也包含端口）。不要将裸 HTTP 直接暴露到公网。
+由管理员把 `/mcp` 反向代理到学校 HTTPS 域名，并在 `.env` 配置：
+
+```ini
+QB_MCP_ALLOWED_HOSTS=question-bank.school.example
+QB_MCP_ALLOWED_ORIGINS=https://question-bank.school.example
+```
+
+带非默认端口时 Host 也要写全（如 `question-bank.school.example:8443`）。**未配置 `QB_MCP_ALLOWED_HOSTS` 时 `/mcp` 只接受本机 Host**；任何跨站 `Origin` 一律拒绝。不要将裸 HTTP 直接暴露到公网。
 
 ```json
 {
@@ -139,12 +163,17 @@ question_bank_catalog
 npm test
 ```
 
-测试覆盖目录/双轨校验、CSV 引号与中文字段、整批失败不写入、幂等与重复、角色隔离、附件授权、审核门禁，以及 MCP stdio/HTTP 实际调用。
+22 项测试覆盖：目录/双轨校验、CSV 引号与真实行号、非 UTF-8 提示、整批失败不写入、幂等（含键顺序无关）、重复题不泄露他人题目 ID、角色越权矩阵、分页、附件授权、审核门禁、占位令牌拒绝启动、MCP Host/Origin 白名单、超大请求预拒，以及 MCP stdio/HTTP 实际调用。
 
 ## 6. 上线前仍需接入
 
 - 用学校统一登录替换静态令牌，落实教师、学科复核员、班级和校区数据权限。
 - 将 SQLite 适配为正式数据库/对象存储，增加版本修订、补题编辑、审核签名、审计日志和备份。
+- 复核员当前不分学科：任何 `reviewer` 令牌可审核全学科题目，正式上线需按学科授权。
 - Word/PDF/扫描件 OCR 与公式识别不在本框架内；识别结果必须对照原件复核。
-- 近似重复目前只预留 `dedupeGroup`，自动查重仅做规范化后的完全重复，不声称能识别所有同构题。
+- 近似重复目前只预留 `dedupeGroup`，自动查重仅做规范化后的完全重复（已纳入年级、题型、解析与出处），不声称能识别所有同构题。
 - 学科目录是结构框架，不代表已内置各版本教材、最新考纲或全学科内容专家审校。
+
+## 7. 独立审核记录
+
+发布前经独立只读审核，发现并修复 7 项阻断级问题：MCP Host/Origin 校验未生效、占位令牌可启动、无限流与并发上限、单题重复提交前端异常、CSV 行号偏移、复核页看不到附件且只显示 50 题、非安全上下文下 `crypto.randomUUID` 缺失。审核还确认无路径穿越、SQL/命令注入、XSS 与硬编码密钥，Agent 无发布权限。
