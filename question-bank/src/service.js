@@ -10,10 +10,23 @@ const sha256 = value => createHash('sha256').update(value).digest('hex');
 const normalizeText = value => String(value ?? '').normalize('NFKC')
   .replace(/^\s*(?:第\s*\d+\s*题|\d{1,3}\s*[.、)）])\s*/, '')
   .replace(/\s+/g, ' ').trim();
+
+/** 键序稳定的序列化：同一内容的不同键顺序必须得到相同结果。 */
+function stableStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value === undefined ? null : value);
+}
+
 const canonical = q => JSON.stringify({
-  subject: q.subject, stage: q.stage, stem: normalizeText(q.stem),
+  subject: q.subject, stage: q.stage, grade: q.grade, questionType: q.questionType,
+  stem: normalizeText(q.stem),
   options: (q.options ?? []).map(option => ({key: option.key, text: normalizeText(option.text)})),
-  answer: normalizeText(q.answer), material: normalizeText(q.material?.text),
+  answer: normalizeText(q.answer), analysis: normalizeText(q.analysis),
+  material: normalizeText(q.material?.text),
+  source: `${q.source?.title ?? ''}|${q.source?.exam ?? ''}|${q.source?.questionNo ?? ''}`,
   assets: (q.assets ?? []).map(asset => asset.sha256).sort()
 });
 const merge = (defaults, item) => ({
@@ -40,7 +53,7 @@ export class QuestionBankService {
   constructor({dataDir}) { this.store = new QuestionStore(dataDir); }
   close() { this.store.close(); }
 
-  prepare({items, defaults = {}, rightsConfirmed}) {
+  prepare({items, defaults = {}, rightsConfirmed}, uploaderId = null) {
     const errors = [], warnings = [];
     if (rightsConfirmed !== true) errors.push({index: -1, path: 'rightsConfirmed', message: '必须确认拥有上传与校内教研使用权限，且已移除学生个人信息'});
     if (!Array.isArray(items) || items.length < 1 || items.length > 200) {
@@ -58,8 +71,11 @@ export class QuestionBankService {
       const fingerprint = sha256(canonical(normalized.question));
       const existing = seen.get(fingerprint) ?? this.store.duplicate(fingerprint);
       if (existing) {
-        duplicates.push({index, ...(row ? {row} : {}), existingQuestionId: existing.id ?? null,
-          reason: seen.has(fingerprint) ? '本批次内容重复' : '题库已有相同题目'});
+        const inBatch = seen.has(fingerprint);
+        const mine = !inBatch && uploaderId && existing.owner_id === uploaderId;
+        duplicates.push({index, ...(row ? {row} : {}),
+          ...(mine ? {existingQuestionId: existing.id} : {}),
+          reason: inBatch ? '本批次内容重复' : (mine ? '你已上传过相同题目' : '题库已有相同题目')});
         return;
       }
       seen.set(fingerprint, {id: null});
@@ -70,8 +86,8 @@ export class QuestionBankService {
     return {errors, warnings, entries, duplicates};
   }
 
-  validate(input) {
-    const result = this.prepare(input);
+  validate(input, user = null) {
+    const result = this.prepare(input, user?.id ?? null);
     return {
       valid: result.errors.length === 0, total: Array.isArray(input.items) ? input.items.length : 0,
       accepted: result.entries.length, duplicates: result.duplicates, errors: result.errors, warnings: result.warnings,
@@ -84,13 +100,13 @@ export class QuestionBankService {
     if (!['teacher', 'agent'].includes(user.role)) throw new HttpError(403, '只有教师或 Agent 可以上传');
     const requestId = String(input.requestId ?? '');
     if (!/^[A-Za-z0-9._:-]{8,128}$/.test(requestId)) throw new HttpError(400, 'requestId 必须是8至128位字母、数字或 . _ : -，推荐 UUID');
-    const requestHash = sha256(JSON.stringify({items: input.items, defaults: input.defaults ?? {}, rightsConfirmed: input.rightsConfirmed}));
+    const requestHash = sha256(stableStringify({items: input.items, defaults: input.defaults ?? {}, rightsConfirmed: input.rightsConfirmed}));
     const previous = this.store.batchByRequest(user.id, requestId);
     if (previous) {
       if (previous.request_hash !== requestHash) throw new HttpError(409, '同一 requestId 已用于不同内容，请换用新 UUID');
       return {...batchView(this.store.batch(previous.id)), idempotent: true};
     }
-    const prepared = this.prepare(input);
+    const prepared = this.prepare(input, user.id);
     if (prepared.errors.length) throw new HttpError(422, '校验失败，本批次未写入任何题目', {errors: prepared.errors, warnings: prepared.warnings});
     const createdAt = new Date().toISOString();
     const questions = prepared.entries.map(entry => {
@@ -116,8 +132,14 @@ export class QuestionBankService {
     if (user.role !== 'reviewer' && row.uploader_id !== user.id) throw new HttpError(403, '不能查看其他上传者的批次');
     return batchView(row);
   }
-  batches(user) { return this.store.listBatches(user).map(batchView); }
-  questions(user, query) { return this.store.listQuestions(user, query).map(questionView); }
+  batches(user, query = {}) {
+    const {rows, total} = this.store.listBatches(user, query);
+    return {items: rows.map(batchView), total};
+  }
+  questions(user, query) {
+    const {rows, total} = this.store.listQuestions(user, query);
+    return {items: rows.map(questionView), total};
+  }
 
   review(user, id, {decision, note = ''}) {
     if (user.role !== 'reviewer') throw new HttpError(403, '只有学科复核员可以审核；上传 Agent 不能直接发布');
@@ -137,6 +159,7 @@ export class QuestionBankService {
     const asset = this.store.asset(id);
     if (!asset) throw new HttpError(404, '附件不存在');
     const question = this.store.question(asset.question_id);
+    if (!question) throw new HttpError(404, '附件所属题目不存在');
     const shared = question.status === 'approved' && question.question.visibility === 'campus';
     if (user.role !== 'reviewer' && question.owner_id !== user.id && !shared) throw new HttpError(403, '无权访问该附件');
     return asset;

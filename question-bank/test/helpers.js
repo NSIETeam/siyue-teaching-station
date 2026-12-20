@@ -21,9 +21,9 @@ export function fixture(overrides = {}) {
     subjectExtensions: {}, assets: [], visibility: 'campus', ...overrides
   };
 }
-export async function startTestServer(t) {
+export async function startTestServer(t, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'siyue-qb-'));
-  const {server, service} = createQuestionBankServer({dataDir: directory, users});
+  const {server, service} = createQuestionBankServer({dataDir: directory, users, ...options});
   await new Promise((resolve, reject) => {server.once('error', reject); server.listen(0, '127.0.0.1', resolve);});
   const address = server.address();
   const baseUrl = `http://127.0.0.1:${address.port}`;
@@ -35,9 +35,9 @@ export async function startTestServer(t) {
   });
   return {baseUrl, service};
 }
-export async function request(baseUrl, path, {method = 'GET', token, body} = {}) {
+export async function request(baseUrl, path, {method = 'GET', token, body, headers = {}} = {}) {
   const response = await fetch(baseUrl + path, {method, headers: {...(token ? {Authorization: `Bearer ${token}`} : {}),
-    ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined});
+    ...(body ? {'Content-Type': 'application/json'} : {}), ...headers}, body: body ? JSON.stringify(body) : undefined});
   const type = response.headers.get('content-type') || '';
   const data = type.includes('json') ? await response.json() : Buffer.from(await response.arrayBuffer());
   return {status: response.status, data, response};

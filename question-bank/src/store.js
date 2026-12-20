@@ -10,6 +10,7 @@ export class QuestionStore {
     this.db = new DatabaseSync(resolve(dataDir, 'question-bank.sqlite'));
     this.db.exec(`
       PRAGMA journal_mode=WAL;
+      PRAGMA busy_timeout=5000;
       PRAGMA foreign_keys=ON;
       CREATE TABLE IF NOT EXISTS batches (
         id TEXT PRIMARY KEY, request_id TEXT NOT NULL, request_hash TEXT NOT NULL,
@@ -41,7 +42,7 @@ export class QuestionStore {
     return this.db.prepare('SELECT * FROM batches WHERE uploader_id=? AND request_id=?').get(ownerId, requestId);
   }
   duplicate(fingerprint) {
-    return this.db.prepare("SELECT id,status FROM questions WHERE fingerprint=? AND status!='rejected'").get(fingerprint);
+    return this.db.prepare("SELECT id,status,owner_id FROM questions WHERE fingerprint=? AND status!='rejected'").get(fingerprint);
   }
   insertUpload({batch, questions}) {
     this.db.exec('BEGIN IMMEDIATE');
@@ -76,27 +77,31 @@ export class QuestionStore {
     const questions = this.db.prepare(`SELECT id,subject,stage,grade,stem,status,review_note FROM questions WHERE batch_id=? ORDER BY created_at,id`).all(id);
     return {...batch, questions};
   }
-  listBatches(user, limit = 30) {
+  listBatches(user, {limit = 30, offset = 0} = {}) {
     const where = user.role === 'reviewer' ? '' : 'WHERE uploader_id=?';
     const args = user.role === 'reviewer' ? [] : [user.id];
-    return this.db.prepare(`SELECT * FROM batches ${where} ORDER BY created_at DESC LIMIT ?`).all(...args, limit);
+    const total = this.db.prepare(`SELECT COUNT(*) count FROM batches ${where}`).get(...args).count;
+    const rows = this.db.prepare(`SELECT * FROM batches ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`).all(...args, limit, offset);
+    return {rows, total};
   }
   question(id) {
     const row = this.db.prepare('SELECT * FROM questions WHERE id=?').get(id);
     if (!row) return null;
     return {...row, question: JSON.parse(row.payload_json)};
   }
-  listQuestions(user, {scope = 'mine', subject, stage, status, limit = 50} = {}) {
+  listQuestions(user, {scope = 'mine', subject, stage, status, limit = 50, offset = 0} = {}) {
     const where = [], args = [];
     if (scope === 'mine') { where.push('owner_id=?'); args.push(user.id); }
     else if (scope === 'review' && user.role === 'reviewer') { where.push("status IN ('needs_completion','pending_review')"); }
     else if (scope === 'shared') { where.push("status='approved' AND json_extract(payload_json,'$.visibility')='campus'"); }
-    else return [];
+    else return {rows: [], total: 0};
     if (subject) { where.push('subject=?'); args.push(subject); }
     if (stage) { where.push('stage=?'); args.push(stage); }
     if (status) { where.push('status=?'); args.push(status); }
-    const rows = this.db.prepare(`SELECT * FROM questions WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT ?`).all(...args, limit);
-    return rows.map(row => ({...row, question: JSON.parse(row.payload_json)}));
+    const clause = where.join(' AND ');
+    const total = this.db.prepare(`SELECT COUNT(*) count FROM questions WHERE ${clause}`).get(...args).count;
+    const rows = this.db.prepare(`SELECT * FROM questions WHERE ${clause} ORDER BY created_at DESC LIMIT ? OFFSET ?`).all(...args, limit, offset);
+    return {rows: rows.map(row => ({...row, question: JSON.parse(row.payload_json)})), total};
   }
   review(id, reviewer, decision, note) {
     const timestamp = now();

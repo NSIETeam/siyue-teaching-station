@@ -14,6 +14,13 @@ const text = (value, max = 40000) => {
   const result = String(value).trim();
   return result.length <= max ? result : null;
 };
+/** 区分“缺失”与“超长”，让教师知道该补内容还是该删减。 */
+const required = (input, key, max, label, errors) => {
+  const value = text(input[key], max);
+  if (value === null) issue(errors, key, `${label}超过${max}字，请删减`);
+  else if (!value) issue(errors, key, `${label}必填`);
+  return value;
+};
 function issue(list, path, message) { list.push({path, message}); }
 
 function decodeAsset(asset, index, errors) {
@@ -47,10 +54,9 @@ export function normalizeQuestion(input, {allowMissingRights = false} = {}) {
   if (!subject) issue(errors, 'subject', '学科不在目录中，请先读取题库目录');
   if (!stage) issue(errors, 'stage', '学段必须是 primary/junior/senior 或小学/初中/高中');
   if (subject && stage && !subject.stages.includes(stage.code)) issue(errors, 'stage', `${subject.name}暂未开放${stage.name}学段，可使用 other 并说明校本课程`);
-  const grade = text(input.grade, 40), questionType = text(input.questionType, 40), stem = text(input.stem, 40000);
-  if (!grade) issue(errors, 'grade', '年级必填且不超过40字');
-  if (!questionType) issue(errors, 'questionType', '题型必填');
-  if (!stem) issue(errors, 'stem', '题干必填且不超过40000字');
+  const grade = required(input, 'grade', 40, '年级', errors);
+  const questionType = required(input, 'questionType', 40, '题型', errors);
+  const stem = required(input, 'stem', 40000, '题干', errors);
   if (stem && /(?<!\d)1[3-9]\d{9}(?!\d)/.test(stem)) issue(warnings, 'stem', '疑似含完整手机号，请确认是题目情境而非学生/教师个人信息');
 
   const options = [];
@@ -120,7 +126,7 @@ export function normalizeQuestion(input, {allowMissingRights = false} = {}) {
     if (ids.has(decoded.metadata.id)) issue(errors, `assets[${index}].id`, '同题附件 ID 不能重复');
     ids.add(decoded.metadata.id); assets.push(decoded); metadata.push(decoded.metadata);
   });
-  if (assets.reduce((sum, asset) => sum + asset.data.length, 0) > limits.bytesPerBatch) issue(errors, 'assets', '每题附件合计不能超过20MB');
+  if (assets.reduce((sum, asset) => sum + asset.data.length, 0) > limits.bytesPerQuestionAssets) issue(errors, 'assets', '每题附件合计不能超过20MB');
   for (const id of material.assetIds) if (!ids.has(id)) issue(errors, 'material.assetIds', `引用了不存在的附件 ${id}`);
 
   const answer = text(input.answer, 20000), analysis = text(input.analysis, 40000);

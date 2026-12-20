@@ -6,16 +6,33 @@ import {usersFromEnv} from './auth.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 if (existsSync(resolve(root, '.env'))) process.loadEnvFile(resolve(root, '.env'));
-const users = usersFromEnv();
+
+let users;
+try { users = usersFromEnv(); }
+catch (error) { console.error(`启动失败：${error.message}`); process.exit(1); }
 if (!users.length) {
   console.error('请先复制 .env.example 为 .env，并配置教师、复核员和 Agent 的随机令牌。');
   process.exit(1);
 }
+
+const splitList = value => (value ?? '').split(',').map(item => item.trim()).filter(Boolean);
 const host = process.env.QB_HOST || '127.0.0.1';
 const port = Number(process.env.QB_PORT || 8787);
 const dataDir = resolve(root, process.env.QB_DATA_DIR || '.data');
-const {server} = createQuestionBankServer({dataDir, users, mcpAllowedHosts: process.env.QB_MCP_ALLOWED_HOSTS?.split(',').map(value => value.trim()).filter(Boolean)});
+const mcpAllowedHosts = splitList(process.env.QB_MCP_ALLOWED_HOSTS);
+const mcpAllowedOrigins = splitList(process.env.QB_MCP_ALLOWED_ORIGINS);
+
+if (host !== '127.0.0.1' && host !== 'localhost' && !mcpAllowedHosts.length) {
+  console.warn('警告：服务监听非本机地址，但未配置 QB_MCP_ALLOWED_HOSTS；/mcp 将只接受来自本机 Host 的请求。');
+  console.warn('对外提供 MCP 时请在 HTTPS 反向代理后配置 QB_MCP_ALLOWED_HOSTS 与 QB_MCP_ALLOWED_ORIGINS。');
+}
+if (host !== '127.0.0.1' && host !== 'localhost') {
+  console.warn('警告：当前为明文 HTTP。对外提供服务必须由学校网关终止 HTTPS，不要把裸 HTTP 暴露到公网。');
+}
+
+const {server} = createQuestionBankServer({dataDir, users, mcpAllowedHosts, mcpAllowedOrigins});
 server.listen(port, host, () => {
   console.log(`思跃题库框架已启动：http://${host}:${port}`);
   console.log(`教师上传：http://${host}:${port}/ ；远程 MCP：http://${host}:${port}/mcp`);
+  console.log(`已配置身份：${users.map(user => `${user.id}(${user.role})`).join('、')}`);
 });

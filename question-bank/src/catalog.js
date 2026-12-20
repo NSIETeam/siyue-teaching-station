@@ -52,6 +52,6 @@ export function catalog() {
       rule: '知识难度与题型/任务难度独立判断，不互相推导；A=常规，S=进阶，S+=挑战。'
     },
     workflow: ['needs_completion', 'pending_review', 'approved', 'rejected'],
-    uploadLimits: {itemsPerBatch: 200, assetsPerQuestion: 8, bytesPerAsset: 5 * 1024 * 1024, bytesPerBatch: 20 * 1024 * 1024}
+    uploadLimits: {itemsPerBatch: 200, assetsPerQuestion: 8, bytesPerAsset: 5 * 1024 * 1024, bytesPerQuestionAssets: 20 * 1024 * 1024}
   };
 }
