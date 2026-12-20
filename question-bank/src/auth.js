@@ -1,4 +1,5 @@
 import {timingSafeEqual} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 
 const PLACEHOLDER = /replace-with|your-token|changeme|示例令牌|占位/i;
 
@@ -16,6 +17,11 @@ export function usersFromEnv(env = process.env) {
   if (env.QB_TOKENS_JSON) {
     const extra = JSON.parse(env.QB_TOKENS_JSON);
     if (!Array.isArray(extra)) throw new Error('QB_TOKENS_JSON 必须是数组');
+    for (const user of extra) users.push(user);
+  }
+  if (env.QB_TOKENS_FILE) {
+    const extra = JSON.parse(readFileSync(env.QB_TOKENS_FILE, 'utf8'));
+    if (!Array.isArray(extra)) throw new Error('QB_TOKENS_FILE 指向的文件必须是 JSON 数组');
     for (const user of extra) users.push(user);
   }
   for (const user of users) {

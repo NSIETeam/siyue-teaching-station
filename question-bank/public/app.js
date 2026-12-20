@@ -1,5 +1,8 @@
 const $ = id => document.getElementById(id);
-const state = {token: sessionStorage.getItem('siyue.qb.token') || '', user: null, catalog: null, batch: null, validation: null, requestId: null, reviewOffset: 0, reviewTotal: 0};
+/** 站点可能挂在子路径（反向代理），所有接口与静态资源都按当前目录解析。 */
+const BASE = new URL('.', document.baseURI).pathname.replace(/\/$/, '');
+const apiPath = path => (path.startsWith('/') ? BASE + path : path);
+const state = {token: sessionStorage.getItem('siyue.qb.token') || '', user: null, catalog: null, batch: null, validation: null, requestId: null, reviewOffset: 0, reviewTotal: 0, banks: [], bank: null};
 const el = (tag, text, className) => {const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node;};
 const STATUS_LABEL = {needs_completion: '待补全', pending_review: '待复核', approved: '已通过', rejected: '已退回'};
 const statusText = value => STATUS_LABEL[value] ?? value;
@@ -16,13 +19,13 @@ function uuid() {
 
 function notify(message, error = false) {$('notice').textContent = message || ''; $('notice').className = error ? 'message error' : 'message';}
 async function api(path, method = 'GET', payload) {
-  const response = await fetch(path, {method, headers: {Authorization: `Bearer ${state.token}`, ...(payload ? {'Content-Type': 'application/json'} : {})}, body: payload ? JSON.stringify(payload) : undefined});
+  const response = await fetch(apiPath(path), {method, headers: {Authorization: `Bearer ${state.token}`, ...(payload ? {'Content-Type': 'application/json'} : {})}, body: payload ? JSON.stringify(payload) : undefined});
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {const error = new Error(data.message || '请求失败'); error.details = data; throw error;}
   return data;
 }
 async function apiBlob(path) {
-  const response = await fetch(path, {headers: {Authorization: `Bearer ${state.token}`}});
+  const response = await fetch(apiPath(path), {headers: {Authorization: `Bearer ${state.token}`}});
   if (!response.ok) throw new Error('附件读取失败');
   return URL.createObjectURL(await response.blob());
 }
@@ -77,10 +80,52 @@ async function uploadBatch() {
 }
 function switchTab(name) {
   document.querySelectorAll('[data-tab]').forEach(button => button.classList.toggle('active', button.dataset.tab === name));
-  for (const tab of ['batch', 'single', 'history', 'review']) $('panel-' + tab).hidden = tab !== name;
+  for (const tab of ['banks', 'batch', 'single', 'history', 'review']) $('panel-' + tab).hidden = tab !== name;
   notify('');
+  if (name === 'banks') void loadBanks();
   if (name === 'history') void loadHistory();
   if (name === 'review') void loadReview();
+}
+/** 选中某个细分科目题库：后续批量与单题上传都锁定到该题库。 */
+function selectBank(bank) {
+  state.bank = bank;
+  for (const id of ['batch-subject', 'batch-stage', 'single-subject', 'single-stage']) {$(id).value = id.endsWith('subject') ? bank.subject : bank.stage; $(id).disabled = true;}
+  $('batch-bank').textContent = `当前题库：${bank.name}（${bank.materialLabel}）。更换题库请回到「科目题库」。`;
+  invalidateBatch();
+  switchTab('batch');
+  notify(`已选题库「${bank.name}」，请上传该科目的题目。`);
+}
+async function loadBanks() {
+  const root = $('bank-list'); root.replaceChildren(el('p', '正在读取题库…'));
+  try {
+    const data = await api('/api/banks'); state.banks = data.items; renderBanks();
+    // 支持从教研室站深链进入：?subject=physics&stage=junior
+    const query = new URLSearchParams(location.search);
+    if (!state.bank && query.get('subject') && query.get('stage')) {
+      const target = state.banks.find(bank => bank.subject === query.get('subject') && bank.stage === query.get('stage'));
+      if (target) selectBank(target);
+    }
+  } catch (error) {root.replaceChildren(el('p', error.message, 'error'));}
+}
+function renderBanks() {
+  const root = $('bank-list'); root.replaceChildren();
+  const stage = $('bank-stage-filter').value, subject = $('bank-subject-filter').value;
+  const keyword = $('bank-keyword').value.trim();
+  const rows = state.banks.filter(bank => (!stage || bank.stage === stage) && (!subject || bank.subject === subject)
+    && (!keyword || bank.name.includes(keyword) || bank.subjectName.includes(keyword) || bank.materialLabel.includes(keyword)));
+  if (!rows.length) {root.append(el('p', '没有匹配的科目题库。', 'muted')); return;}
+  const reviewer = state.user?.role === 'reviewer';
+  for (const bank of rows) {
+    const card = el('article', undefined, 'bank-card');
+    card.append(el('h3', bank.name), el('p', bank.materialLabel, 'muted'));
+    const stats = el('p', reviewer
+      ? `全库 ${bank.total} 题 · 待复核 ${bank.byStatus?.pending_review ?? 0} · 待补全 ${bank.byStatus?.needs_completion ?? 0} · 已通过 ${bank.byStatus?.approved ?? 0}`
+      : `我上传 ${bank.mine} 题 · 教研室共享 ${bank.shared} 题`, 'meta');
+    card.append(stats);
+    const button = el('button', bank.mine || bank.total ? '继续上传' : '上传首批题目', 'primary');
+    button.type = 'button'; button.onclick = () => selectBank(bank);
+    card.append(button); root.append(card);
+  }
 }
 async function loadHistory() {
   const root = $('history-list'); root.replaceChildren(el('p', '正在读取…'));
@@ -195,12 +240,13 @@ async function enter() {
   try {
     state.user = await api('/api/me'); $('identity').textContent = `${state.user.name} · ${{teacher: '教师', reviewer: '复核员', agent: 'Agent'}[state.user.role]}`;
     $('login').hidden = true; $('workspace').hidden = false; $('review-tab').hidden = state.user.role !== 'reviewer';
-    await loadHistory();
+    await loadBanks();
   } catch (error) {$('login-message').textContent = error.message; sessionStorage.removeItem('siyue.qb.token'); state.token = '';}
 }
 async function init() {
-  state.catalog = await (await fetch('/api/catalog')).json();
+  state.catalog = await (await fetch(apiPath('/api/catalog'))).json();
   fillSubjects('batch-subject'); fillSubjects('single-subject'); fillStages('batch-stage'); fillStages('single-stage');
+  fillSubjects('bank-subject-filter'); fillStages('bank-stage-filter');
   $('batch-stage').value = $('single-stage').value = 'junior'; invalidateBatch();
   await enter();
 }
@@ -215,7 +261,11 @@ async function selectFile(file) {
 }
 $('login-form').addEventListener('submit', async event => {event.preventDefault(); state.token = $('token').value.trim(); sessionStorage.setItem('siyue.qb.token', state.token); $('login-message').textContent = ''; await enter();});
 $('logout').onclick = () => {sessionStorage.removeItem('siyue.qb.token'); state.token = ''; state.user = null; $('workspace').hidden = true; $('login').hidden = false; $('identity').textContent = '未连接'; $('token').value = '';};
-document.querySelectorAll('[data-tab]').forEach(button => button.onclick = () => switchTab(button.dataset.tab));
+document.querySelectorAll('[data-tab]').forEach(button => button.onclick = () => {
+  const name = button.dataset.tab;
+  if ((name === 'batch' || name === 'single') && !state.bank) {notify('请先在「科目题库」里选择要上传的题库。', true); switchTab('banks'); return;}
+  switchTab(name);
+});
 $('batch-file').onchange = () => {void selectFile($('batch-file').files[0]);};
 $('drop-zone').addEventListener('dragover', event => {event.preventDefault(); $('drop-zone').classList.add('dragging');});
 $('drop-zone').addEventListener('dragleave', () => $('drop-zone').classList.remove('dragging'));
@@ -223,6 +273,8 @@ $('drop-zone').addEventListener('drop', event => {event.preventDefault(); $('dro
 for (const id of ['batch-subject', 'batch-stage', 'batch-grade', 'batch-source', 'batch-license', 'batch-source-kind', 'batch-rights']) $(id).addEventListener('change', invalidateBatch);
 $('validate-batch').onclick = validateBatch; $('upload-batch').onclick = uploadBatch; $('single-form').onsubmit = submitSingle;
 $('refresh-history').onclick = loadHistory; $('refresh-review').onclick = () => {state.reviewOffset = 0; void loadReview();};
+$('refresh-banks').onclick = loadBanks;
+for (const id of ['bank-stage-filter', 'bank-subject-filter', 'bank-keyword']) $(id).addEventListener('input', renderBanks);
 $('review-prev').onclick = () => {state.reviewOffset = Math.max(0, state.reviewOffset - 20); void loadReview();};
 $('review-next').onclick = () => {state.reviewOffset += 20; void loadReview();};
 void init();

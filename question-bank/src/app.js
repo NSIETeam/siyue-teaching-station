@@ -96,7 +96,7 @@ async function mcp(req, res, service, user, parsedBody, mcpGuard) {
   requireRole(user, ['agent']);
   if (!mcpGuard(req)) throw new HttpError(403, 'MCP 请求的 Host 或 Origin 不在白名单内');
   const server = createMcpServer({
-    catalog: () => catalog(), schema: () => questionSchema,
+    catalog: () => catalog(), schema: () => questionSchema, banks: () => service.banks(user),
     validate: input => service.validate(input, user),
     upload: input => service.upload(user, input, 'mcp'),
     batch: id => service.batch(user, id)
@@ -107,13 +107,14 @@ async function mcp(req, res, service, user, parsedBody, mcpGuard) {
   await transport.handleRequest(req, res, parsedBody);
 }
 
-export function createQuestionBankServer({dataDir, users, mcpAllowedHosts = [], mcpAllowedOrigins = []}) {
+export function createQuestionBankServer({dataDir, users, mcpAllowedHosts = [], mcpAllowedOrigins = [], basePath = ''}) {
   const service = new QuestionBankService({dataDir});
   const general = rateLimiter(60_000, 240);
   const authFailures = rateLimiter(60_000, 20);
   const uploads = rateLimiter(60_000, 30);
   const uploadGate = semaphore(3);
   const localHosts = ['127.0.0.1', 'localhost', '[::1]', '::1'];
+  const prefix = basePath && basePath !== '/' ? basePath.replace(/\/+$/, '') : '';
   const mcpGuard = req => {
     const host = String(req.headers.host ?? '').toLowerCase();
     const hostname = host.replace(/:\d+$/, '');
@@ -135,6 +136,12 @@ export function createQuestionBankServer({dataDir, users, mcpAllowedHosts = [], 
       const client = req.socket.remoteAddress ?? 'unknown';
       if (!general.take(client)) throw new HttpError(429, '请求过于频繁，请稍后再试');
       const url = new URL(req.url, 'http://localhost');
+      // 反向代理挂在子路径时，先剥掉前缀；不匹配前缀的请求一律 404。
+      if (prefix) {
+        if (url.pathname === prefix) { res.writeHead(308, {Location: prefix + '/' + url.search}); res.end(); return; }
+        if (!url.pathname.startsWith(prefix + '/')) throw new HttpError(404, '接口不存在');
+        url.pathname = url.pathname.slice(prefix.length);
+      }
       if (staticFiles.has(url.pathname) && req.method === 'GET') {
         const [name, type] = staticFiles.get(url.pathname);
         const data = await readFile(new URL('../public/' + name, import.meta.url));
@@ -157,6 +164,7 @@ export function createQuestionBankServer({dataDir, users, mcpAllowedHosts = [], 
         await mcp(req, res, service, user, parsedBody, mcpGuard); return;
       }
       if (url.pathname === '/api/me' && req.method === 'GET') { json(res, 200, publicUser(user)); return; }
+      if (url.pathname === '/api/banks' && req.method === 'GET') { json(res, 200, service.banks(user)); return; }
       if (url.pathname === '/api/stats' && req.method === 'GET') {
         requireRole(user, ['reviewer']); json(res, 200, service.stats()); return;
       }

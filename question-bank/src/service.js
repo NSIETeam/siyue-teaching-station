@@ -1,6 +1,7 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {QuestionStore} from './store.js';
 import {normalizeQuestion, publishIssues} from './validation.js';
+import {stages, subjects} from './catalog.js';
 
 export class HttpError extends Error {
   constructor(status, message, details) { super(message); this.status = status; this.details = details; }
@@ -164,5 +165,39 @@ export class QuestionBankService {
     if (user.role !== 'reviewer' && question.owner_id !== user.id && !shared) throw new HttpError(403, '无权访问该附件');
     return asset;
   }
+
+  /** 细分科目题库目录：按「学科 × 学段」逐个题库给出容量与状态。 */
+  banks(user) {
+    const {own, shared, all} = this.store.bankCounts(user);
+    const bucket = rows => {
+      const map = new Map();
+      for (const row of rows) {
+        const key = `${row.subject}|${row.stage}`;
+        const entry = map.get(key) ?? {total: 0, byStatus: {}};
+        entry.total += row.count;
+        entry.byStatus[row.status] = (entry.byStatus[row.status] ?? 0) + row.count;
+        map.set(key, entry);
+      }
+      return map;
+    };
+    const ownMap = bucket(own), sharedMap = bucket(shared), allMap = all ? bucket(all) : null;
+    const items = [];
+    for (const subject of subjects) {
+      for (const stageCode of subject.stages) {
+        const stage = stages.find(item => item.code === stageCode);
+        if (!stage) continue;
+        const key = `${subject.code}|${stage.code}`;
+        const mine = ownMap.get(key), sharedBank = sharedMap.get(key), whole = allMap?.get(key);
+        items.push({
+          id: key, subject: subject.code, subjectName: subject.name, stage: stage.code, stageName: stage.name,
+          name: `${stage.name}${subject.name}`, materialLabel: subject.materialLabel, extensionFields: subject.extensionFields,
+          mine: mine?.total ?? 0, shared: sharedBank?.total ?? 0,
+          ...(whole ? {total: whole.total, byStatus: whole.byStatus} : {})
+        });
+      }
+    }
+    return {items};
+  }
+
   stats() { return this.store.stats(); }
 }

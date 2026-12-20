@@ -9,3 +9,10 @@
 .pager{display:flex;align-items:center;gap:12px;justify-content:center;margin-top:18px}
 .drop-zone.dragging{border-color:var(--green);background:#eef5f0}
 p.error,.issue.error{color:var(--red)}
+
+/* 科目题库目录 */
+.bank-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
+.bank-card{margin:0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.bank-card h3{margin:0;font-size:16px}
+.bank-card .meta{font-size:13px;color:var(--muted);margin:0}
+.bank-card button{margin-top:auto;align-self:flex-start}

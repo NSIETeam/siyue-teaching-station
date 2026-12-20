@@ -22,9 +22,11 @@ test('远程 Streamable HTTP MCP 实际完成目录、预检、上传和批次�
   await mcp.connect(transport);
   t.after(() => mcp.close());
   const tools = await mcp.listTools();
-  assert.deepEqual(tools.tools.map(tool => tool.name).sort(), ['question_bank_batch_status', 'question_bank_catalog', 'question_bank_schema', 'question_bank_upload', 'question_bank_validate'].sort());
+  assert.deepEqual(tools.tools.map(tool => tool.name).sort(), ['question_bank_banks', 'question_bank_batch_status', 'question_bank_catalog', 'question_bank_schema', 'question_bank_upload', 'question_bank_validate'].sort());
   const catalog = await call(mcp, 'question_bank_catalog');
   assert.ok(catalog.subjects.some(item => item.code === 'physics'));
+  const banks = await call(mcp, 'question_bank_banks');
+  assert.ok(banks.items.some(bank => bank.id === 'math|junior' && bank.name === '初中数学'));
   const schema = await call(mcp, 'question_bank_schema');
   assert.equal(schema.questionSchema.properties.schemaVersion.const, '1.0');
   const input = {items: [fixture({stem: 'MCP HTTP 上传测试题'})], rightsConfirmed: true};

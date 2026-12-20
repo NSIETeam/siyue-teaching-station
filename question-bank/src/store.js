@@ -110,6 +110,14 @@ export class QuestionStore {
     return this.question(id);
   }
   asset(id) { return this.db.prepare('SELECT * FROM assets WHERE id=?').get(id); }
+  /** 按「学科×学段」统计题库容量：本人上传、已共享、复核员可见全库。 */
+  bankCounts(user) {
+    const group = 'SELECT subject,stage,status,COUNT(*) count FROM questions';
+    const own = this.db.prepare(`${group} WHERE owner_id=? GROUP BY subject,stage,status`).all(user.id);
+    const shared = this.db.prepare(`${group} WHERE status='approved' AND json_extract(payload_json,'$.visibility')='campus' GROUP BY subject,stage,status`).all();
+    const all = user.role === 'reviewer' ? this.db.prepare(`${group} GROUP BY subject,stage,status`).all() : null;
+    return {own, shared, all};
+  }
   stats() {
     return Object.fromEntries(this.db.prepare('SELECT status,COUNT(*) count FROM questions GROUP BY status').all().map(row => [row.status, row.count]));
   }

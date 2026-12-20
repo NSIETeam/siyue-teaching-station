@@ -21,6 +21,12 @@ const port = Number(process.env.QB_PORT || 8787);
 const dataDir = resolve(root, process.env.QB_DATA_DIR || '.data');
 const mcpAllowedHosts = splitList(process.env.QB_MCP_ALLOWED_HOSTS);
 const mcpAllowedOrigins = splitList(process.env.QB_MCP_ALLOWED_ORIGINS);
+const basePath = (process.env.QB_BASE_PATH || '').trim();
+
+if (basePath && !/^\/[A-Za-z0-9/_-]*$/.test(basePath)) {
+  console.error('启动失败：QB_BASE_PATH 必须是以 / 开头的路径，例如 /miniapp/question-bank');
+  process.exit(1);
+}
 
 if (host !== '127.0.0.1' && host !== 'localhost' && !mcpAllowedHosts.length) {
   console.warn('警告：服务监听非本机地址，但未配置 QB_MCP_ALLOWED_HOSTS；/mcp 将只接受来自本机 Host 的请求。');
@@ -30,9 +36,10 @@ if (host !== '127.0.0.1' && host !== 'localhost') {
   console.warn('警告：当前为明文 HTTP。对外提供服务必须由教研室网关终止 HTTPS，不要把裸 HTTP 暴露到公网。');
 }
 
-const {server} = createQuestionBankServer({dataDir, users, mcpAllowedHosts, mcpAllowedOrigins});
+const {server} = createQuestionBankServer({dataDir, users, mcpAllowedHosts, mcpAllowedOrigins, basePath});
 server.listen(port, host, () => {
-  console.log(`思跃题库框架已启动：http://${host}:${port}`);
-  console.log(`教师上传：http://${host}:${port}/ ；远程 MCP：http://${host}:${port}/mcp`);
+  const suffix = basePath ? basePath.replace(/\/+$/, '') : '';
+  console.log(`思跃题库框架已启动：http://${host}:${port}${suffix}/`);
+  console.log(`教师上传：http://${host}:${port}${suffix}/ ；远程 MCP：http://${host}:${port}${suffix}/mcp`);
   console.log(`已配置身份：${users.map(user => `${user.id}(${user.role})`).join('、')}`);
 });

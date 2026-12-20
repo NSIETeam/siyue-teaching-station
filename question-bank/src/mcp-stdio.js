@@ -1,14 +1,14 @@
 import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js';
 import {createMcpServer} from './mcp.js';
 
-const baseUrl = process.env.QB_BASE_URL || 'http://127.0.0.1:8787';
+const baseUrl = (process.env.QB_BASE_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '');
 const token = process.env.QB_AGENT_TOKEN;
 if (!token) {
   console.error('请在 MCP env 中配置 QB_AGENT_TOKEN；不要把真实令牌提交到仓库。');
   process.exit(1);
 }
 async function api(path, method = 'GET', payload) {
-  const response = await fetch(new URL(path, baseUrl), {
+  const response = await fetch(baseUrl + path, {
     method,
     headers: {Authorization: `Bearer ${token}`, ...(payload ? {'Content-Type': 'application/json'} : {})},
     body: payload ? JSON.stringify(payload) : undefined,
@@ -28,6 +28,7 @@ async function api(path, method = 'GET', payload) {
 const server = createMcpServer({
   catalog: () => api('/api/catalog'),
   schema: () => api('/api/schema'),
+  banks: () => api('/api/banks'),
   validate: input => api('/api/uploads/validate', 'POST', input),
   upload: input => api('/api/uploads', 'POST', input),
   batch: id => api('/api/batches/' + id)

@@ -42,7 +42,13 @@ npm start
 
 **占位令牌会直接拒绝启动**：`replace-with-*` 等示例值不再被接受，服务会打印中文原因并退出，避免带着全网公开的令牌上线。
 
-**多位教师必须各配独立身份**：共用一个 `QB_TEACHER_TOKEN` 时所有教师都是同一 `teacher-demo`，批次归属与"教师隔离"都不成立。用 `QB_TOKENS_JSON` 为每位教师配置独立 `token/id/name/role`。
+**多位教师必须各配独立身份**：共用一个 `QB_TEACHER_TOKEN` 时所有教师都是同一 `teacher-demo`，批次归属与"教师隔离"都不成立。用 `QB_TOKENS_JSON` 为每位教师配置独立 `token/id/name/role`，或把身份放进独立文件并用管理员工具追加：
+
+```bash
+node tools/add-user.mjs /opt/siyue-question-bank/tokens.json teacher teacher-zhang 张老师
+```
+
+工具会生成 43 位随机令牌并写入 `QB_TOKENS_FILE` 指向的文件；令牌只在终端输出一次，追加后重启服务生效。
 
 默认地址：
 
@@ -54,15 +60,26 @@ npm start
 
 **其他机器访问必须走 HTTPS**：`QB_HOST=0.0.0.0` 只是让服务监听全部网卡，明文 HTTP 不能直接给教师用；请由教研室网关终止 HTTPS 后反向代理。浏览器在非安全上下文下部分能力受限，页面已对 `crypto.randomUUID` 做降级，但仍建议 HTTPS。
 
+**挂在子路径时**设置 `QB_BASE_PATH=/miniapp/question-bank`，网关把该前缀原样转发到本服务即可；页面、接口与 `/mcp` 都会按前缀解析，不带前缀的请求返回 404。
+
 ### 教师使用
 
-1. **批量**：下载空白 CSV，按中文表头填写；或上传符合 Schema 的 JSON。Excel 请先另存为 **UTF-8 CSV**；非 UTF-8 文件会直接提示重新另存。
-2. 填本批默认学科、学段、年级、来源与许可，勾选授权和匿名化确认。
-3. 先"预检文件"。任何字段错误都会使整批不写入；完全重复题单独列出并跳过。
-4. 确认上传后，完整题进入 `pending_review`；缺答案、知识点或难度依据的题进入 `needs_completion`。
-5. **单题**：可录入文字和最多 8 个图/音/视频/PDF 附件，每个不超过 5MB、每题合计不超过 20MB。每批最多 200 题，请求体上限 32MB。
-6. 复核员登录后进入"学科复核"，可直接查看题目附件，通过或填写原因退回。列表按 20 题分页，超过 50 题也能翻完。
-7. 报错行号与 Excel 左侧行号一致（含空行与引号内换行）。当前框架不提供网页补题编辑器，缺项应由上传者修正后生成新批次。
+1. **先选题库**：进入「科目题库」，按学段与学科筛选，点开要上传的题库（如「初中物理」）。选题库后，批量与单题上传的学科、学段会被锁定，避免串库。
+2. **批量**：下载空白 CSV，按中文表头填写；或上传符合 Schema 的 JSON。Excel 请先另存为 **UTF-8 CSV**；非 UTF-8 文件会直接提示重新另存。
+3. 填本批年级、来源与许可，勾选授权和匿名化确认。
+4. 先"预检文件"。任何字段错误都会使整批不写入；完全重复题单独列出并跳过。
+5. 确认上传后，完整题进入 `pending_review`；缺答案、知识点或难度依据的题进入 `needs_completion`。
+6. **单题**：可录入文字和最多 8 个图/音/视频/PDF 附件，每个不超过 5MB、每题合计不超过 20MB。每批最多 200 题，请求体上限 32MB。
+7. 复核员登录后进入"学科复核"，可直接查看题目附件，通过或填写原因退回。列表按 20 题分页，超过 50 题也能翻完。
+8. 报错行号与 Excel 左侧行号一致（含空行与引号内换行）。当前框架不提供网页补题编辑器，缺项应由上传者修正后生成新批次。
+
+### 科目题库目录
+
+题库按「学段 + 学科」划分，每个组合是一个独立题库，目录由 `config/subjects.json` 推导（例如初中物理、高中化学、小学科学）。学科未开放的学段不会出现在目录里。
+
+- 教师看到的是「我上传 N 题 · 教研室共享 M 题」，不会看到其他教师的私有题。
+- 复核员看到的是全库容量与状态分布（待复核、待补全、已通过）。
+- 共享数只统计「已通过复核且可见范围为教研室」的题目。
 
 ## 3. 核心 API
 
@@ -72,6 +89,7 @@ npm start
 |---|---|---|---|
 | GET | `/api/catalog` | 公开目录 | 学科、学段、难度和限制 |
 | GET | `/api/schema` | 公开目录 | JSON Schema |
+| GET | `/api/banks` | 任意已登录身份 | 细分科目题库目录与各自容量 |
 | POST | `/api/uploads/validate` | teacher/agent | 只预检，不写入 |
 | POST | `/api/uploads` | teacher/agent | 上传批次，支持幂等 `requestId` |
 | GET | `/api/batches`、`/api/batches/:id` | 本人/reviewer | 批次与审核状态，`limit`/`offset` 分页 |
@@ -93,6 +111,7 @@ npm start
 |---|---|
 | `question_bank_catalog` | 读取学科、双轨难度、来源和上传限制 |
 | `question_bank_schema` | 读取 JSON Schema、CSV 表头和安全规则 |
+| `question_bank_banks` | 读取细分科目题库目录与当前 Agent 已上传题量 |
 | `question_bank_validate` | 预检，不入库 |
 | `question_bank_upload` | 上传到待补全/待复核，携带唯一 `requestId` |
 | `question_bank_batch_status` | 查询当前 Agent 自己的批次 |
@@ -148,6 +167,7 @@ QB_MCP_ALLOWED_ORIGINS=https://question-bank.teaching.example
 
 ```text
 question_bank_catalog
+→ question_bank_banks（确认目标题库的 subject 与 stage）
 → question_bank_schema
 → 将原题转换为 Schema，保留材料组/出处/附件
 → question_bank_validate（rightsConfirmed=true）
@@ -163,7 +183,7 @@ question_bank_catalog
 npm test
 ```
 
-22 项测试覆盖：目录/双轨校验、CSV 引号与真实行号、非 UTF-8 提示、整批失败不写入、幂等（含键顺序无关）、重复题不泄露他人题目 ID、角色越权矩阵、分页、附件授权、审核门禁、占位令牌拒绝启动、MCP Host/Origin 白名单、超大请求预拒，以及 MCP stdio/HTTP 实际调用。
+26 项测试覆盖：科目题库目录与隔离、子路径部署、目录/双轨校验、CSV 引号与真实行号、非 UTF-8 提示、整批失败不写入、幂等（含键顺序无关）、重复题不泄露他人题目 ID、角色越权矩阵、分页、附件授权、审核门禁、占位令牌拒绝启动、MCP Host/Origin 白名单、超大请求预拒，以及 MCP stdio/HTTP 实际调用。
 
 ## 6. 上线前仍需接入
 

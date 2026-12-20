@@ -25,4 +25,6 @@
 
 [`question-bank/`](question-bank/) 提供独立运行的参考实现：统一全学科题目 Schema，沿用知识/题型双轨难度、共用材料组、教材出处与授权规则；教师可用 CSV、JSON 或单题表单上传，Agent 可通过 MCP stdio 或 Streamable HTTP 上传。两条通道共用校验、完全重复检查、幂等批次和“待补全 → 待复核 → 已通过/已退回”状态，Agent 无直接发布权限。
 
+题库按「学段 + 学科」逐个建立（`GET /api/banks`），教师先选题库再上传，学科与学段随即锁定，避免串库。站点入口页为 [`question-banks.html`](question-banks.html)，协作者资料下载页为 [`teaching-resources.html`](teaching-resources.html)。
+
 运行、教师操作、WorkBuddy MCP 配置和安全边界见 [题库框架说明](question-bank/README.md)。该目录是待接入正式账号与存储的框架，不代表教研室正式站已上线。

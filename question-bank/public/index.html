@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="思跃多学科题库教师上传与学科复核框架">
   <title>多学科题库上传 · 思跃教研室</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
@@ -30,22 +30,37 @@
       <button id="logout" class="quiet" type="button">退出</button>
     </div>
     <nav class="tabs" aria-label="题库功能">
-      <button class="active" data-tab="batch" type="button">批量上传</button>
+      <button class="active" data-tab="banks" type="button">科目题库</button>
+      <button data-tab="batch" type="button">批量上传</button>
       <button data-tab="single" type="button">单题录入</button>
       <button data-tab="history" type="button">上传记录</button>
       <button data-tab="review" id="review-tab" type="button" hidden>学科复核</button>
     </nav>
     <p id="notice" class="message" role="status"></p>
 
-    <section id="panel-batch" class="panel">
+    <section id="panel-banks" class="panel">
+      <div class="card">
+        <div class="section-head"><h2>各细分科目题库</h2><button id="refresh-banks" class="quiet" type="button">刷新</button></div>
+        <p class="muted">按「学段 + 学科」逐个题库上传。先选题库，再录入题目；未选的题库不会混入其他学科。</p>
+        <div class="fields three">
+          <label>学段筛选<select id="bank-stage-filter"><option value="">全部学段</option></select></label>
+          <label>学科筛选<select id="bank-subject-filter"><option value="">全部学科</option></select></label>
+          <label>关键词<input id="bank-keyword" placeholder="如：物理、初中"></label>
+        </div>
+        <div id="bank-list" class="bank-list"></div>
+      </div>
+    </section>
+
+    <section id="panel-batch" class="panel" hidden>
       <div class="grid two">
         <div class="card">
           <h2>1. 选择题目文件</h2>
           <label id="drop-zone" class="drop-zone">拖入或选择 CSV / JSON<input id="batch-file" type="file" accept=".csv,.json" hidden><span>CSV 首行为中文表头；Word、Excel 请先按模板整理并另存。复杂图音题推荐 JSON 或单题录入。</span></label>
-          <div class="actions"><a class="button" href="/api/templates/questions.csv">下载空白 CSV 模板</a><a class="button" href="/api/schema" target="_blank" rel="noreferrer">查看 JSON Schema</a></div>
+          <div class="actions"><a class="button" href="api/templates/questions.csv">下载空白 CSV 模板</a><a class="button" href="api/schema" target="_blank" rel="noreferrer">查看 JSON Schema</a></div>
         </div>
         <div class="card">
           <h2>2. 本批默认信息</h2>
+          <p id="batch-bank" class="muted">当前题库：未选择</p>
           <div class="fields three"><label>学科<select id="batch-subject"></select></label><label>学段<select id="batch-stage"></select></label><label>年级<input id="batch-grade" placeholder="如：八年级"></label></div>
           <label>来源名称<input id="batch-source" placeholder="教材 / 试卷 / 教师原创名称"></label>
           <div class="fields two"><label>授权说明<input id="batch-license" placeholder="教研室内使用 / 已获授权 / 原创"></label><label>来源类型<select id="batch-source-kind"><option value="teacher_provided">教师提供原题</option><option value="original">教师原创/明确改编</option><option value="licensed">已获授权资料</option><option value="school_internal">教研室内资料</option></select></label></div>
@@ -78,6 +93,6 @@
     <section id="panel-review" class="panel" hidden><div class="card"><div class="section-head"><h2>待复核题目</h2><button id="refresh-review" class="quiet" type="button">刷新</button></div><p class="muted">Agent 与上传教师均不能在这里自审。缺答案、知识点或难度依据的题须先补齐。</p><div id="review-list" class="review-list"></div><div id="review-pager" class="pager" hidden><button id="review-prev" class="quiet" type="button">上一页</button><span id="review-page" class="muted"></span><button id="review-next" class="quiet" type="button">下一页</button></div></div></section>
   </section>
 </main>
-<script type="module" src="/app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

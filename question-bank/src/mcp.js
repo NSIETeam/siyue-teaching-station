@@ -49,6 +49,14 @@ export function createMcpServer(actions) {
       'rightsConfirmed 必须为 true', '缺答案、知识点或难度依据时仅进入 needs_completion', 'Agent 不能审核或直接发布']
   }));
 
+  server.registerTool('question_bank_banks', {
+    title: '读取细分科目题库目录',
+    description: '按「学段 + 学科」列出每个题库及当前 Agent 已上传的题量。上传前先确认目标题库的 subject 与 stage。',
+    inputSchema: {}
+  }, async () => reply(actions.banks(), result => JSON.stringify({
+    banks: (result.items ?? []).map(bank => ({id: bank.id, name: bank.name, subject: bank.subject, stage: bank.stage, mine: bank.mine, shared: bank.shared}))
+  })));
+
   server.registerTool('question_bank_validate', {
     title: '预检题目但不入库',
     description: '校验字段、学科适配、附件、隐私风险和完全重复题；不写入数据库。建议每批上传前先调用。',
