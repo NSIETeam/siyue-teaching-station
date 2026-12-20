@@ -2,6 +2,7 @@ import {createHash, randomUUID} from 'node:crypto';
 import {QuestionStore} from './store.js';
 import {normalizeQuestion, publishIssues} from './validation.js';
 import {stages, subjects} from './catalog.js';
+import {canReviewSubject} from './auth.js';
 
 export class HttpError extends Error {
   constructor(status, message, details) { super(message); this.status = status; this.details = details; }
@@ -124,13 +125,16 @@ export class QuestionBankService {
       if (String(error.message).includes('UNIQUE')) throw new HttpError(409, '检测到并发重复上传，请刷新批次状态后重试');
       throw error;
     }
-    return {...batchView(this.store.batch(batch.id)), duplicateItems: prepared.duplicates, idempotent: false};
+    this.store.audit({actor: user, action: 'question.upload', targetId: batch.id,
+      detail: {channel, fileName: batch.fileName, accepted: questions.length, duplicates: prepared.duplicates}});
+    return {...batchView(this.store.batch(batch.id, user)), duplicateItems: prepared.duplicates, idempotent: false};
   }
 
   batch(user, id) {
-    const row = this.store.batch(id);
+    const row = this.store.batch(id, user);
     if (!row) throw new HttpError(404, '批次不存在');
     if (user.role !== 'reviewer' && row.uploader_id !== user.id) throw new HttpError(403, '不能查看其他上传者的批次');
+    if (user.role === 'reviewer' && !row.questions.length) throw new HttpError(403, '该批次不在你的复核学科范围内');
     return batchView(row);
   }
   batches(user, query = {}) {
@@ -147,13 +151,17 @@ export class QuestionBankService {
     if (!['approve', 'reject'].includes(decision)) throw new HttpError(400, 'decision 只能是 approve 或 reject');
     const row = this.store.question(id);
     if (!row) throw new HttpError(404, '题目不存在');
+    if (!canReviewSubject(user, row.subject)) throw new HttpError(403, `${row.subject} 不在你的复核学科范围内`);
     if (!['needs_completion', 'pending_review'].includes(row.status)) throw new HttpError(409, '该题已完成审核，请先创建新版本');
     if (decision === 'approve') {
       const errors = publishIssues(row.question);
       if (errors.length) throw new HttpError(422, '题目尚未达到复核通过条件', {errors});
     }
     if (String(note).length > 2000) throw new HttpError(400, '审核意见不能超过2000字');
-    return questionView(this.store.review(id, user, decision, String(note).trim()));
+    const updated = this.store.review(id, user, decision, String(note).trim());
+    this.store.audit({actor: user, action: decision === 'approve' ? 'question.approve' : 'question.reject',
+      targetId: id, detail: {subject: row.subject, stage: row.stage, note: String(note).trim().slice(0, 500)}});
+    return questionView(updated);
   }
 
   asset(user, id) {
@@ -162,7 +170,8 @@ export class QuestionBankService {
     const question = this.store.question(asset.question_id);
     if (!question) throw new HttpError(404, '附件所属题目不存在');
     const shared = question.status === 'approved' && question.question.visibility === 'campus';
-    if (user.role !== 'reviewer' && question.owner_id !== user.id && !shared) throw new HttpError(403, '无权访问该附件');
+    const reviewer = user.role === 'reviewer' && canReviewSubject(user, question.subject);
+    if (!reviewer && question.owner_id !== user.id && !shared) throw new HttpError(403, '无权访问该附件');
     return asset;
   }
 
@@ -183,6 +192,7 @@ export class QuestionBankService {
     const ownMap = bucket(own), sharedMap = bucket(shared), allMap = all ? bucket(all) : null;
     const items = [];
     for (const subject of subjects) {
+      if (user.role === 'reviewer' && !canReviewSubject(user, subject.code)) continue;
       for (const stageCode of subject.stages) {
         const stage = stages.find(item => item.code === stageCode);
         if (!stage) continue;
@@ -199,5 +209,12 @@ export class QuestionBankService {
     return {items};
   }
 
-  stats() { return this.store.stats(); }
+  stats(user) { return this.store.stats(user); }
+
+  auditTrail(user, query = {}) {
+    if (user.role !== 'reviewer') throw new HttpError(403, '只有复核员可以查看审计日志');
+    const {rows, total} = this.store.auditTrail(query);
+    return {items: rows.map(row => ({id: row.id, at: row.at, actorId: row.actor_id, actorName: row.actor_name,
+      actorRole: row.actor_role, action: row.action, targetId: row.target_id, detail: JSON.parse(row.detail || '{}')})), total};
+  }
 }

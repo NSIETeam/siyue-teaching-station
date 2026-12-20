@@ -95,7 +95,8 @@ node tools/add-user.mjs /opt/siyue-question-bank/tokens.json teacher teacher-zha
 | GET | `/api/batches`、`/api/batches/:id` | 本人/reviewer | 批次与审核状态，`limit`/`offset` 分页 |
 | GET | `/api/questions?scope=mine|shared|review` | 按角色 | 我的、教研室内已审、待复核题目，`limit`/`offset` 分页 |
 | POST | `/api/reviews/:id` | reviewer | `approve` 或 `reject` |
-| GET | `/api/stats` | reviewer | 全库各状态计数 |
+| GET | `/api/stats` | reviewer | 授权学科内各状态计数 |
+| GET | `/api/audit` | reviewer | 审计日志，`limit`/`offset` 分页 |
 | GET | `/api/assets/:id` | 本人/reviewer/共享可见者 | 受权读取附件 |
 
 `requestId` 推荐 UUID。同一上传者用相同编号和相同内容重试会返回原批次（键顺序不同也视为相同内容）；同编号不同内容返回 409。
@@ -183,17 +184,41 @@ question_bank_catalog
 npm test
 ```
 
-26 项测试覆盖：科目题库目录与隔离、子路径部署、目录/双轨校验、CSV 引号与真实行号、非 UTF-8 提示、整批失败不写入、幂等（含键顺序无关）、重复题不泄露他人题目 ID、角色越权矩阵、分页、附件授权、审核门禁、占位令牌拒绝启动、MCP Host/Origin 白名单、超大请求预拒，以及 MCP stdio/HTTP 实际调用。
+34 项测试覆盖：统一登录与初始密码拦截、复核员学科授权、审计日志、MCP 仅静态令牌、科目题库目录与隔离、子路径部署、目录/双轨校验、CSV 引号与真实行号、非 UTF-8 提示、整批失败不写入、幂等（含键顺序无关）、重复题不泄露他人题目 ID、角色越权矩阵、分页、附件授权、审核门禁、占位令牌拒绝启动、MCP Host/Origin 白名单、超大请求预拒，以及 MCP stdio/HTTP 实际调用。
 
-## 6. 上线前仍需接入
+## 6. 统一登录、学科授权、审计与备份
 
-- 用教研室统一登录替换静态令牌，落实教师、学科复核员、班级和校区数据权限。
-- 将 SQLite 适配为正式数据库/对象存储，增加版本修订、补题编辑、审核签名、审计日志和备份。
-- 复核员当前不分学科：任何 `reviewer` 令牌可审核全学科题目，正式上线需按学科授权。
+### 统一登录
+
+配置 `QB_SSO_UPSTREAM=http://127.0.0.1:5082/api/me` 后，题库把主站会话令牌交给主站身份源确认（结果按令牌哈希缓存 60 秒），教师不再需要逐人发令牌：
+
+- 网关（nginx）负责把主站会话 Cookie 换成 `Authorization: Bearer <会话令牌>`，前端不带令牌也能进。
+- **未列入授权表的账号一律是普通教师**，只能上传，不能复核。
+- `mustChangePassword` 为真的账号被拒绝，必须先在主站改密。
+- **MCP 只接受静态 Agent 令牌**，主站会话不能调用 `/mcp`。
+
+### 复核员按学科授权
+
+授权表 `QB_GRANTS_FILE` 形如 `{ "<主站Staff.Id>": {"role": "reviewer", "subjects": ["math","physics"]} }`，用工具维护：
+
+```bash
+node tools/grant.mjs /opt/siyue-question-bank/grants.json <staffId> reviewer math,physics
+```
+
+授权学科同时约束：待复核列表、审核动作、题库目录与统计、批次可见性、附件读取。跨学科审核返回 403。
+
+### 审计与备份
+
+- 上传与复核写入 `audit_log` 表；`GET /api/audit?limit=&offset=` 仅复核员可读。
+- 备份用 `node tools/backup.mjs <数据目录> <备份目录> [保留天数]`，内部 `VACUUM INTO` 生成一致性快照并清理过期文件，配 systemd timer 每日执行。
+
+## 7. 仍需接入
+
+- 将 SQLite 适配为正式数据库/对象存储，增加版本修订、补题编辑与审核签名。
 - Word/PDF/扫描件 OCR 与公式识别不在本框架内；识别结果必须对照原件复核。
 - 近似重复目前只预留 `dedupeGroup`，自动查重仅做规范化后的完全重复（已纳入年级、题型、解析与出处），不声称能识别所有同构题。
 - 学科目录是结构框架，不代表已内置各版本教材、最新考纲或全学科内容专家审校。
 
-## 7. 独立审核记录
+## 8. 独立审核记录
 
 发布前经独立只读审核，发现并修复 7 项阻断级问题：MCP Host/Origin 校验未生效、占位令牌可启动、无限流与并发上限、单题重复提交前端异常、CSV 行号偏移、复核页看不到附件且只显示 50 题、非安全上下文下 `crypto.randomUUID` 缺失。审核还确认无路径穿越、SQL/命令注入、XSS 与硬编码密钥，Agent 无发布权限。

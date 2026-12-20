@@ -17,10 +17,15 @@
     <p class="eyebrow">QUESTION BANK · V1</p>
     <h1>把散落的原题，沉淀成可复核的学科题库</h1>
     <p>沿用讲义工作室的知识/题型双轨、共用材料、来源许可和复核规则。上传不会直接发布。</p>
-    <form id="login-form" class="login-form">
-      <label>访问令牌<input id="token" type="password" autocomplete="off" required placeholder="使用管理员分配的教师或复核员令牌"></label>
-      <button class="primary" type="submit">进入题库</button>
-    </form>
+    <p class="actions"><a class="button primary" href="https://www.siyuejn.com/workspace.html">用教研室统一登录进入</a></p>
+    <p class="muted">已登录主站的老师会自动进入；复核权限与学科范围由教研室管理员在授权表中配置。</p>
+    <details class="token-fallback">
+      <summary>改用访问令牌（Agent 或应急）</summary>
+      <form id="login-form" class="login-form">
+        <label>访问令牌<input id="token" type="password" autocomplete="off" placeholder="管理员发放的教师或复核员令牌"></label>
+        <button class="primary" type="submit">进入题库</button>
+      </form>
+    </details>
     <p id="login-message" class="message" role="alert"></p>
   </section>
 
@@ -35,6 +40,7 @@
       <button data-tab="single" type="button">单题录入</button>
       <button data-tab="history" type="button">上传记录</button>
       <button data-tab="review" id="review-tab" type="button" hidden>学科复核</button>
+      <button data-tab="audit" id="audit-tab" type="button" hidden>审计日志</button>
     </nav>
     <p id="notice" class="message" role="status"></p>
 
@@ -90,7 +96,8 @@
     </section>
 
     <section id="panel-history" class="panel" hidden><div class="card"><div class="section-head"><h2>我的上传批次</h2><button id="refresh-history" class="quiet" type="button">刷新</button></div><div id="history-list" class="record-list"></div></div></section>
-    <section id="panel-review" class="panel" hidden><div class="card"><div class="section-head"><h2>待复核题目</h2><button id="refresh-review" class="quiet" type="button">刷新</button></div><p class="muted">Agent 与上传教师均不能在这里自审。缺答案、知识点或难度依据的题须先补齐。</p><div id="review-list" class="review-list"></div><div id="review-pager" class="pager" hidden><button id="review-prev" class="quiet" type="button">上一页</button><span id="review-page" class="muted"></span><button id="review-next" class="quiet" type="button">下一页</button></div></div></section>
+    <section id="panel-review" class="panel" hidden><div class="card"><div class="section-head"><h2>待复核题目</h2><button id="refresh-review" class="quiet" type="button">刷新</button></div><p class="muted">Agent 与上传教师均不能在这里自审。缺答案、知识点或难度依据的题须先补齐。只显示你被授权复核的学科。</p><div id="review-list" class="review-list"></div><div id="review-pager" class="pager" hidden><button id="review-prev" class="quiet" type="button">上一页</button><span id="review-page" class="muted"></span><button id="review-next" class="quiet" type="button">下一页</button></div></div></section>
+    <section id="panel-audit" class="panel" hidden><div class="card"><div class="section-head"><h2>审计日志</h2><button id="refresh-audit" class="quiet" type="button">刷新</button></div><p class="muted">记录每一次上传与复核的操作人、时间与对象。</p><div id="audit-list" class="record-list"></div></div></section>
   </section>
 </main>
 <script type="module" src="app.js"></script>

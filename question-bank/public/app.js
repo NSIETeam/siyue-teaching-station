@@ -18,14 +18,17 @@ function uuid() {
 }
 
 function notify(message, error = false) {$('notice').textContent = message || ''; $('notice').className = error ? 'message error' : 'message';}
+/** 没有令牌时依赖主站会话 Cookie（网关把 Cookie 换成 Bearer），所以不能带空 Authorization。 */
+const authHeaders = () => (state.token ? {Authorization: `Bearer ${state.token}`} : {});
 async function api(path, method = 'GET', payload) {
-  const response = await fetch(apiPath(path), {method, headers: {Authorization: `Bearer ${state.token}`, ...(payload ? {'Content-Type': 'application/json'} : {})}, body: payload ? JSON.stringify(payload) : undefined});
+  const response = await fetch(apiPath(path), {method, credentials: 'same-origin',
+    headers: {...authHeaders(), ...(payload ? {'Content-Type': 'application/json'} : {})}, body: payload ? JSON.stringify(payload) : undefined});
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) {const error = new Error(data.message || '请求失败'); error.details = data; throw error;}
+  if (!response.ok) {const error = new Error(data.message || '请求失败'); error.details = data; error.status = response.status; throw error;}
   return data;
 }
 async function apiBlob(path) {
-  const response = await fetch(apiPath(path), {headers: {Authorization: `Bearer ${state.token}`}});
+  const response = await fetch(apiPath(path), {credentials: 'same-origin', headers: authHeaders()});
   if (!response.ok) throw new Error('附件读取失败');
   return URL.createObjectURL(await response.blob());
 }
@@ -80,11 +83,12 @@ async function uploadBatch() {
 }
 function switchTab(name) {
   document.querySelectorAll('[data-tab]').forEach(button => button.classList.toggle('active', button.dataset.tab === name));
-  for (const tab of ['banks', 'batch', 'single', 'history', 'review']) $('panel-' + tab).hidden = tab !== name;
+  for (const tab of ['banks', 'batch', 'single', 'history', 'review', 'audit']) $('panel-' + tab).hidden = tab !== name;
   notify('');
   if (name === 'banks') void loadBanks();
   if (name === 'history') void loadHistory();
   if (name === 'review') void loadReview();
+  if (name === 'audit') void loadAudit();
 }
 /** 选中某个细分科目题库：后续批量与单题上传都锁定到该题库。 */
 function selectBank(bank) {
@@ -195,6 +199,22 @@ async function review(id, decision, note, button) {
   try {await api('/api/reviews/' + id, 'POST', {decision, note}); notify(decision === 'approve' ? '已通过复核。' : '已退回并记录原因。'); await loadReview();}
   catch (error) {notify(error.message + (error.details?.errors ? '：' + error.details.errors.map(item => item.message).join('；') : ''), true); button.disabled = false;}
 }
+async function loadAudit() {
+  const root = $('audit-list'); root.replaceChildren(el('p', '正在读取…'));
+  try {
+    const data = await api('/api/audit?limit=50'); root.replaceChildren();
+    if (!data.items.length) root.append(el('p', '暂无审计记录。', 'muted'));
+    for (const row of data.items) {
+      const card = el('article', undefined, 'record');
+      card.append(el('strong', row.action),
+        el('span', `${row.actorName || row.actorId}（${ROLE_LABEL[row.actorRole] ?? row.actorRole}） · ${new Date(row.at).toLocaleString()}`),
+        el('code', row.targetId || '—'));
+      if (row.detail && Object.keys(row.detail).length) card.append(el('p', JSON.stringify(row.detail), 'muted'));
+      root.append(card);
+    }
+    if (data.total > data.items.length) root.append(el('p', `仅显示最近 ${data.items.length} 条，共 ${data.total} 条。`, 'muted'));
+  } catch (error) {root.replaceChildren(el('p', error.message, 'error'));}
+}
 function fileKind(type) {return type.startsWith('image/') ? 'image' : type.startsWith('audio/') ? 'audio' : type.startsWith('video/') ? 'video' : 'attachment';}
 async function readAssets(input) {
   if (input.files.length > 8) throw new Error('每题最多8个附件');
@@ -235,13 +255,24 @@ async function submitSingle(event) {
   } catch (error) {notify(error.message, true);}
   finally {button.disabled = false;}
 }
+const ROLE_LABEL = {teacher: '教师', reviewer: '复核员', agent: 'Agent'};
 async function enter() {
-  if (!state.token) return;
   try {
-    state.user = await api('/api/me'); $('identity').textContent = `${state.user.name} · ${{teacher: '教师', reviewer: '复核员', agent: 'Agent'}[state.user.role]}`;
-    $('login').hidden = true; $('workspace').hidden = false; $('review-tab').hidden = state.user.role !== 'reviewer';
+    state.user = await api('/api/me');
+    const scope = state.user.role === 'reviewer'
+      ? (state.user.subjects === '*' || !state.user.subjects ? '全学科' : `复核学科：${state.user.subjects.join('、')}`)
+      : '';
+    $('identity').textContent = `${state.user.name} · ${ROLE_LABEL[state.user.role] ?? state.user.role}${scope ? ' · ' + scope : ''}`;
+    $('login').hidden = true; $('workspace').hidden = false;
+    $('review-tab').hidden = state.user.role !== 'reviewer';
+    $('audit-tab').hidden = state.user.role !== 'reviewer';
     await loadBanks();
-  } catch (error) {$('login-message').textContent = error.message; sessionStorage.removeItem('siyue.qb.token'); state.token = '';}
+  } catch (error) {
+    state.user = null;
+    $('workspace').hidden = true; $('login').hidden = false; $('identity').textContent = '未连接';
+    $('login-message').textContent = state.token ? error.message : '请先在主站登录（教研室统一登录），或使用管理员发放的令牌。';
+    if (state.token) {sessionStorage.removeItem('siyue.qb.token'); state.token = '';}
+  }
 }
 async function init() {
   state.catalog = await (await fetch(apiPath('/api/catalog'))).json();
@@ -260,7 +291,7 @@ async function selectFile(file) {
   invalidateBatch(); $('validate-batch').disabled = false; notify('文件已读取，请补齐本批默认信息并预检。');
 }
 $('login-form').addEventListener('submit', async event => {event.preventDefault(); state.token = $('token').value.trim(); sessionStorage.setItem('siyue.qb.token', state.token); $('login-message').textContent = ''; await enter();});
-$('logout').onclick = () => {sessionStorage.removeItem('siyue.qb.token'); state.token = ''; state.user = null; $('workspace').hidden = true; $('login').hidden = false; $('identity').textContent = '未连接'; $('token').value = '';};
+$('logout').onclick = () => {sessionStorage.removeItem('siyue.qb.token'); state.token = ''; state.user = null; state.bank = null; $('workspace').hidden = true; $('login').hidden = false; $('identity').textContent = '未连接'; $('token').value = ''; $('login-message').textContent = '';};
 document.querySelectorAll('[data-tab]').forEach(button => button.onclick = () => {
   const name = button.dataset.tab;
   if ((name === 'batch' || name === 'single') && !state.bank) {notify('请先在「科目题库」里选择要上传的题库。', true); switchTab('banks'); return;}
@@ -274,6 +305,7 @@ for (const id of ['batch-subject', 'batch-stage', 'batch-grade', 'batch-source',
 $('validate-batch').onclick = validateBatch; $('upload-batch').onclick = uploadBatch; $('single-form').onsubmit = submitSingle;
 $('refresh-history').onclick = loadHistory; $('refresh-review').onclick = () => {state.reviewOffset = 0; void loadReview();};
 $('refresh-banks').onclick = loadBanks;
+$('refresh-audit').onclick = loadAudit;
 for (const id of ['bank-stage-filter', 'bank-subject-filter', 'bank-keyword']) $(id).addEventListener('input', renderBanks);
 $('review-prev').onclick = () => {state.reviewOffset = Math.max(0, state.reviewOffset - 20); void loadReview();};
 $('review-next').onclick = () => {state.reviewOffset += 20; void loadReview();};

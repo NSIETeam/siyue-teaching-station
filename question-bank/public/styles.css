@@ -16,3 +16,8 @@ p.error,.issue.error{color:var(--red)}
 .bank-card h3{margin:0;font-size:16px}
 .bank-card .meta{font-size:13px;color:var(--muted);margin:0}
 .bank-card button{margin-top:auto;align-self:flex-start}
+
+/* 统一登录与令牌备用入口 */
+.token-fallback{margin-top:26px}
+.token-fallback summary{cursor:pointer;color:var(--green);font-size:14px;font-weight:650}
+.token-fallback .login-form{margin-top:14px}

@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {bearerUser, publicUser} from './auth.js';
+import {bearerToken, bearerUser, publicUser, ssoUser} from './auth.js';
 import {catalog, questionSchema} from './catalog.js';
 import {csvTemplate, csvToQuestions} from './csv.js';
 import {HttpError, QuestionBankService} from './service.js';
@@ -107,7 +107,7 @@ async function mcp(req, res, service, user, parsedBody, mcpGuard) {
   await transport.handleRequest(req, res, parsedBody);
 }
 
-export function createQuestionBankServer({dataDir, users, mcpAllowedHosts = [], mcpAllowedOrigins = [], basePath = ''}) {
+export function createQuestionBankServer({dataDir, users, mcpAllowedHosts = [], mcpAllowedOrigins = [], basePath = '', sso = null, grants = new Map(), trustProxy = false}) {
   const service = new QuestionBankService({dataDir});
   const general = rateLimiter(60_000, 240);
   const authFailures = rateLimiter(60_000, 20);
@@ -128,12 +128,27 @@ export function createQuestionBankServer({dataDir, users, mcpAllowedHosts = [], 
     }
     return true;
   };
+  /** 身份解析：静态令牌优先（Agent/应急），否则交给主站统一登录确认。 */
+  const resolveUser = async req => {
+    const token = bearerToken(req);
+    if (!token) return null;
+    const staticUser = bearerUser(req, users);
+    if (staticUser) return staticUser;
+    if (!sso) return null;
+    const profile = await sso.verify(token);
+    return profile ? ssoUser(profile, grants) : null;
+  };
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
     try {
-      const client = req.socket.remoteAddress ?? 'unknown';
+      // 反向代理后 socket 永远是本机地址；只有明确信任网关时才按 X-Forwarded-For 区分客户端。
+      // 取最后一段：nginx 用 $proxy_add_x_forwarded_for 把真实来源追加在末尾，前面的可能是客户端伪造。
+      const forwarded = trustProxy
+        ? String(req.headers['x-forwarded-for'] ?? '').split(',').map(item => item.trim()).filter(Boolean).pop() ?? ''
+        : '';
+      const client = forwarded || req.socket.remoteAddress || 'unknown';
       if (!general.take(client)) throw new HttpError(429, '请求过于频繁，请稍后再试');
       const url = new URL(req.url, 'http://localhost');
       // 反向代理挂在子路径时，先剥掉前缀；不匹配前缀的请求一律 404。
@@ -153,20 +168,29 @@ export function createQuestionBankServer({dataDir, users, mcpAllowedHosts = [], 
       if (url.pathname === '/api/templates/questions.csv' && req.method === 'GET') {
         res.writeHead(200, {'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': "attachment; filename*=UTF-8''questions-template.csv"}); res.end(csvTemplate()); return;
       }
-      const user = bearerUser(req, users);
+      const user = await resolveUser(req);
       if (!user) {
         if (!authFailures.take(client)) throw new HttpError(429, '认证失败次数过多，请一分钟后再试');
         throw new HttpError(401, '请提供有效的 Bearer 令牌');
       }
+      if (user.mustChangePassword) throw new HttpError(403, '请先在主站修改初始密码后再使用题库');
       if (url.pathname === '/mcp') {
         if (!['POST', 'GET', 'DELETE'].includes(req.method)) throw new HttpError(405, 'MCP 方法不支持');
+        // MCP 只认静态 Agent 令牌；主站会话不能调用 MCP。
+        const agentUser = bearerUser(req, users);
+        if (!agentUser || agentUser.role !== 'agent') throw new HttpError(403, '只有 Agent 令牌可以调用 MCP');
         const parsedBody = req.method === 'POST' ? await body(req) : undefined;
-        await mcp(req, res, service, user, parsedBody, mcpGuard); return;
+        await mcp(req, res, service, agentUser, parsedBody, mcpGuard); return;
       }
       if (url.pathname === '/api/me' && req.method === 'GET') { json(res, 200, publicUser(user)); return; }
       if (url.pathname === '/api/banks' && req.method === 'GET') { json(res, 200, service.banks(user)); return; }
       if (url.pathname === '/api/stats' && req.method === 'GET') {
-        requireRole(user, ['reviewer']); json(res, 200, service.stats()); return;
+        requireRole(user, ['reviewer']); json(res, 200, service.stats(user)); return;
+      }
+      if (url.pathname === '/api/audit' && req.method === 'GET') {
+        requireRole(user, ['reviewer']);
+        json(res, 200, service.auditTrail(user, {limit: intParam(url.searchParams.get('limit'), 50, 1, 200),
+          offset: intParam(url.searchParams.get('offset'), 0, 0, 100000)})); return;
       }
       if (url.pathname === '/api/uploads/validate' && req.method === 'POST') {
         requireRole(user, ['teacher', 'agent']);
