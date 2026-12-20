@@ -7,15 +7,15 @@
 <meta name="format-detection" content="telephone=no" data-page-node-id="TmFormat000000000000">
 <meta name="color-scheme" content="light" data-page-node-id="Z1uyoAGZ3jL0WK1FpbXECS">
 <title>自动组讲义 · 教研工作台</title>
-<meta name="description" content="教研工作台：按教材版本自动组讲义、在线改讲义、题库与知识图谱、AI 打标、水印分发。">
+<meta name="description" content="教研工作台：按教材进度组整册讲义、在线改讲义、题库与知识图谱、AI 打标、水印分发。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/favicon.svg">
-<link rel="stylesheet" href="css/app.css?v=20261212-my-handouts" data-page-node-id="DlAW9Pqx8yUvifEov6JX6l">
+<link rel="stylesheet" href="css/app.css?v=20261213-annotations" data-page-node-id="DlAW9Pqx8yUvifEov6JX6l">
 <link rel="stylesheet" href="css/curriculum-outline.css?v=20261213-v2">
 <link rel="stylesheet" href="css/a11y.css?v=6b1a8454">
 <link rel="stylesheet" href="css/print.css?v=6b1a8454" media="print">
-<script type="module" src="/miniapp/shared/workspace-nav.mjs?v=20261212-v1"></script>
+<script type="module" src="/miniapp/shared/workspace-nav.mjs?v=20261213-ui-unify"></script>
 </head>
 <body data-page-node-id="cY2qaB1U0qdU5tSRaWKrwT">
 <div class="app" data-page-node-id="0iQqyuM7XD9k1Gf8jq47cZ">
@@ -25,12 +25,10 @@
       <a class="brand-logo" href="index.html" data-icon="book" aria-label="教研工作台"></a>
     </div>
     <nav class="nav" id="nav" data-page-node-id="pjpOQuE8RGuBJ0mtgjr5SR">
-      <div class="nav-group-label">工作台</div>
-      <a class="nav-item" href="/workspace.html"><span class="nav-ico" data-icon="dashboard"></span><span class="nav-label">全部应用</span></a>
       <div class="nav-group-label">概览</div>
       <a class="nav-item" data-route="handouts" href="index.html"><span class="nav-ico" data-icon="shelf"></span><span class="nav-label">讲义库</span></a>
       <div class="nav-group-label">讲义生产</div>
-      <a class="nav-item" data-route="builder" href="builder.html"><span class="nav-ico" data-icon="builder"></span><span class="nav-label">自动组讲义</span></a><a class="nav-item" href="./seasonal/index.html"><span class="nav-label">四季数学讲义</span></a>
+      <a class="nav-item" data-route="builder" href="builder.html"><span class="nav-ico" data-icon="builder"></span><span class="nav-label">自动组讲义</span></a>
       <a class="nav-item" data-route="editor" href="editor.html"><span class="nav-ico" data-icon="editor"></span><span class="nav-label">讲义编辑</span></a>
       <a class="nav-item" data-route="templates" href="templates.html"><span class="nav-ico" data-icon="templates"></span><span class="nav-label">教研室模板</span></a>
       <a class="nav-item" data-route="upload" href="upload.html"><span class="nav-ico" data-icon="upload"></span><span class="nav-label">题目批量上传</span></a>
@@ -89,15 +87,16 @@
 <script src="js/real.js?v=20261212-v1"></script>
 <script data-workspace="v1" data-handout-drafts="v1" src="js/sync.js?v=20261212-unified"></script>
 <script src="js/watermark.js?v=6b1a8454"></script>
-<script src="js/app.js?v=20261212-v1"></script>
+<script src="js/app.js?v=20261213-annotations"></script>
 <script src="js/a11y.js?v=6b1a8454"></script>
 <script src="js/search.js?v=20261212-184322-teaching-bank"></script>
 <script src="js/export/bridge.js?v=20261212-v1"></script>
 <script src="js/modules/handouts.js?v=20261212-my-handouts"></script>
+<!-- 自动组讲义：按教材进度组整册（2026-12-13 替换原「选教材版本+学期」形式） -->
 <script src="js/modules/curriculum-outline.js?v=20261213-v3"></script>
 <script src="js/modules/editor.js?v=20261212-v1"></script>
 <script src="js/modules/swap-drawer.js?v=6b1a8454"></script>
-<script src="js/modules/templates.js?v=20261212-annotations"></script>
+<script src="js/modules/templates.js?v=20261213-annotations"></script>
 <!-- 题目文件解析（Excel/Word 读成题）：在批注工具之前挂，缺失时页面按原样工作 -->
 <script src="js/parse-file.js?v=6b1a8454"></script>
 <script src="js/modules/upload.js?v=6b1a8454"></script>

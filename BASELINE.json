@@ -1,6 +1,6 @@
 {
   "module": "teaching",
-  "production_baseline": "20261212-231829-unified-v1-writer",
-  "snapshot_date": "2026-12-13",
+  "production_baseline": "20261213-ui-unify-v1",
+  "snapshot_date": "2026-12-20",
   "kind": "audited-source-overlay"
 }
