@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/2020-12/schema",
+  "$id": "https://github.com/NSIETeam/siyue-teaching-station/question-bank/schema/question.schema.json",
+  "title": "思跃多学科题库题目上传格式 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "subject", "stage", "grade", "questionType", "stem", "difficulty", "source"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "subject": {"type": "string", "description": "学科代码或目录中的中文名称"},
+    "stage": {"type": "string", "description": "primary/junior/senior，或小学/初中/高中"},
+    "grade": {"type": "string", "minLength": 1, "maxLength": 40},
+    "questionType": {"type": "string", "minLength": 1, "maxLength": 40},
+    "stem": {"type": "string", "minLength": 1, "maxLength": 40000},
+    "options": {"type": "array", "maxItems": 30, "items": {"$ref": "#/$defs/option"}},
+    "answer": {"type": "string", "maxLength": 20000, "description": "可暂缺；缺答案不能复核通过"},
+    "analysis": {"type": "string", "maxLength": 40000},
+    "answerOrigin": {"enum": ["source", "teacher", "ai_assisted", "unanswered"], "default": "unanswered"},
+    "knowledgePoints": {"type": "array", "maxItems": 30, "items": {"$ref": "#/$defs/knowledgePoint"}},
+    "difficulty": {"$ref": "#/$defs/difficulty"},
+    "material": {"$ref": "#/$defs/material"},
+    "source": {"$ref": "#/$defs/source"},
+    "subjectExtensions": {"type": "object", "description": "按学科目录扩展，不把跨学科字段塞进核心表"},
+    "assets": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/asset"}},
+    "visibility": {"enum": ["private", "campus"], "default": "private"},
+    "dedupeGroup": {"type": "string", "maxLength": 120}
+  },
+  "$defs": {
+    "option": {"type": "object", "additionalProperties": false, "required": ["key", "text"], "properties": {"key": {"type": "string", "maxLength": 12}, "text": {"type": "string", "minLength": 1, "maxLength": 10000}}},
+    "knowledgePoint": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {"id": {"type": "string", "maxLength": 120}, "name": {"type": "string", "minLength": 1, "maxLength": 200}, "path": {"type": "string", "maxLength": 1000}, "textbookVersion": {"type": "string", "maxLength": 200}}},
+    "difficulty": {"type": "object", "additionalProperties": false, "required": ["knowledge", "task"], "properties": {"knowledge": {"enum": ["A", "S", "S+"]}, "task": {"enum": ["A", "S", "S+"]}, "rationale": {"type": "string", "maxLength": 1000}}},
+    "material": {"type": "object", "additionalProperties": false, "properties": {"groupId": {"type": "string", "maxLength": 120}, "text": {"type": "string", "maxLength": 40000}, "assetIds": {"type": "array", "maxItems": 8, "items": {"type": "string"}}}},
+    "source": {"type": "object", "additionalProperties": false, "required": ["kind", "title"], "properties": {"kind": {"enum": ["teacher_provided", "original", "licensed", "school_internal"]}, "title": {"type": "string", "minLength": 1, "maxLength": 500}, "region": {"type": "string", "maxLength": 100}, "year": {"type": "integer", "minimum": 1900, "maximum": 2200}, "exam": {"type": "string", "maxLength": 300}, "page": {"type": "string", "maxLength": 80}, "questionNo": {"type": "string", "maxLength": 80}, "license": {"type": "string", "maxLength": 500}, "attribution": {"type": "string", "maxLength": 500}, "url": {"type": "string", "maxLength": 2000}}},
+    "asset": {"type": "object", "additionalProperties": false, "required": ["id", "kind", "mediaType", "dataBase64"], "properties": {"id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$"}, "kind": {"enum": ["image", "audio", "video", "attachment"]}, "mediaType": {"enum": ["image/png", "image/jpeg", "image/webp", "audio/mpeg", "audio/wav", "video/mp4", "application/pdf"]}, "dataBase64": {"type": "string", "description": "仅上传请求使用；入库后替换为受权访问的 assetId"}, "altText": {"type": "string", "maxLength": 500}}}
+  }
+}

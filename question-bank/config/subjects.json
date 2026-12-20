@@ -1,0 +1,19 @@
+[
+  {"code":"chinese","name":"语文","stages":["primary","junior","senior"],"extensionFields":["passage","classicalContext","writingRubric","acceptableAnswers"],"materialLabel":"篇章、段落、注释与题组"},
+  {"code":"math","name":"数学","stages":["primary","junior","senior"],"extensionFields":["formulaNotation","diagramSpec","solutionSteps","acceptableAnswers"],"materialLabel":"概念、图形、条件与完整解法"},
+  {"code":"english","name":"英语","stages":["primary","junior","senior"],"extensionFields":["passage","listeningScript","acceptableAnswers","languageVariant"],"materialLabel":"完整语篇、听力原音与文本"},
+  {"code":"physics","name":"物理","stages":["junior","senior"],"extensionFields":["experiment","units","diagramSpec","safetyNotes"],"materialLabel":"探究问题、装置、刻度与记录表"},
+  {"code":"chemistry","name":"化学","stages":["junior","senior"],"extensionFields":["experiment","reactionConditions","units","safetyNotes"],"materialLabel":"物质信息、实验条件、装置与现象"},
+  {"code":"biology","name":"生物学","stages":["junior","senior"],"extensionFields":["experiment","controlGroup","sampleDefinition","diagramSpec"],"materialLabel":"结构图、对照组、数据与样本定义"},
+  {"code":"science","name":"科学","stages":["primary","junior"],"extensionFields":["experiment","units","safetyNotes"],"materialLabel":"探究问题、装置、记录表与控制条件"},
+  {"code":"politics","name":"道德与法治/思想政治","stages":["primary","junior","senior"],"extensionFields":["policyRegion","effectiveDate","scoringEvidence"],"materialLabel":"情境、条文或政策及适用日期"},
+  {"code":"history","name":"历史/历史与社会","stages":["junior","senior"],"extensionFields":["historicalSource","sourcePerspective","sourceLimitations"],"materialLabel":"史料出处、年代、作者视角与时间轴"},
+  {"code":"geography","name":"地理","stages":["junior","senior"],"extensionFields":["mapScale","legend","dataYear","region"],"materialLabel":"区域、图例、比例尺、单位与数据年份"},
+  {"code":"information_technology","name":"信息科技/信息技术","stages":["primary","junior","senior"],"extensionFields":["runtimeEnvironment","testCases","expectedOutput"],"materialLabel":"软硬件环境、输入、预期结果与测试集"},
+  {"code":"technology","name":"通用技术","stages":["senior"],"extensionFields":["materials","constraints","safetyNotes","evaluationEvidence"],"materialLabel":"材料清单、约束、步骤与作品证据"},
+  {"code":"labor","name":"劳动/综合实践","stages":["primary","junior","senior"],"extensionFields":["materials","constraints","safetyNotes","evaluationEvidence"],"materialLabel":"主任务、工具安全、过程证据与作品"},
+  {"code":"music","name":"音乐","stages":["primary","junior","senior"],"extensionFields":["scoreReference","audioAssetIds","performanceRubric"],"materialLabel":"谱例、音轨、作品来源与评价要求"},
+  {"code":"art","name":"美术/艺术","stages":["primary","junior","senior"],"extensionFields":["workReference","mediaAssetIds","performanceRubric"],"materialLabel":"作品、来源、示范与评价要求"},
+  {"code":"pe_health","name":"体育与健康","stages":["primary","junior","senior"],"extensionFields":["space","equipment","safetyNotes","alternativeActions"],"materialLabel":"动作示范、安全要点、场地器材与观察单"},
+  {"code":"other","name":"其他校本或融合课程","stages":["primary","junior","senior"],"extensionFields":["learningEvidence","crossSubjectTags","prerequisites"],"materialLabel":"目标、必备素材、主任务与表现证据"}
+]

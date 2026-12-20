@@ -1,0 +1,36 @@
+{
+  "defaults": {
+    "schemaVersion": "1.0",
+    "stage": "junior",
+    "source": {
+      "kind": "original",
+      "title": "格式演示（非正式题库）",
+      "license": "原创示例，仅用于上传联调"
+    },
+    "difficulty": {"knowledge": "A", "task": "A", "rationale": "格式演示：单一概念与直接应用"}
+  },
+  "items": [
+    {
+      "subject": "math",
+      "grade": "八年级",
+      "questionType": "解答题",
+      "stem": "格式演示：已知直角三角形两条直角边长分别为3和4，求斜边长。",
+      "answer": "5",
+      "answerOrigin": "teacher",
+      "analysis": "由勾股定理，斜边长为√(3²+4²)=5。",
+      "knowledgePoints": [{"id": "demo-math-gougu", "name": "勾股定理", "textbookVersion": "演示版本"}],
+      "source": {"kind": "original", "title": "格式演示（非正式题库）", "license": "原创示例，仅用于上传联调"}
+    },
+    {
+      "subject": "english",
+      "grade": "八年级",
+      "questionType": "阅读题",
+      "stem": "Why did Li Hua bring a notebook?（格式演示）",
+      "answer": "To record the birds he saw.",
+      "answerOrigin": "teacher",
+      "knowledgePoints": [{"name": "阅读细节定位"}],
+      "material": {"groupId": "demo-reading-1", "text": "Li Hua visited a wetland park. He brought a notebook to record the birds he saw."},
+      "subjectExtensions": {"passage": "demo-reading-1", "acceptableAnswers": ["Because he wanted to record the birds."]}
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+import {DatabaseSync} from 'node:sqlite';
+import {mkdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+
+const now = () => new Date().toISOString();
+
+export class QuestionStore {
+  constructor(dataDir) {
+    mkdirSync(dataDir, {recursive: true});
+    this.db = new DatabaseSync(resolve(dataDir, 'question-bank.sqlite'));
+    this.db.exec(`
+      PRAGMA journal_mode=WAL;
+      PRAGMA foreign_keys=ON;
+      CREATE TABLE IF NOT EXISTS batches (
+        id TEXT PRIMARY KEY, request_id TEXT NOT NULL, request_hash TEXT NOT NULL,
+        uploader_id TEXT NOT NULL, uploader_name TEXT NOT NULL, channel TEXT NOT NULL,
+        file_name TEXT NOT NULL, status TEXT NOT NULL, total INTEGER NOT NULL,
+        accepted INTEGER NOT NULL, duplicates INTEGER NOT NULL, created_at TEXT NOT NULL,
+        UNIQUE(uploader_id, request_id)
+      );
+      CREATE TABLE IF NOT EXISTS questions (
+        id TEXT PRIMARY KEY, batch_id TEXT NOT NULL REFERENCES batches(id), owner_id TEXT NOT NULL,
+        subject TEXT NOT NULL, stage TEXT NOT NULL, grade TEXT NOT NULL, stem TEXT NOT NULL,
+        fingerprint TEXT NOT NULL, status TEXT NOT NULL, payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        reviewed_by TEXT, review_note TEXT, reviewed_at TEXT
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS question_fingerprint_active ON questions(fingerprint) WHERE status != 'rejected';
+      CREATE INDEX IF NOT EXISTS question_owner ON questions(owner_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS question_review ON questions(status, subject, stage);
+      CREATE TABLE IF NOT EXISTS assets (
+        id TEXT PRIMARY KEY, question_id TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL, media_type TEXT NOT NULL, alt_text TEXT NOT NULL,
+        sha256 TEXT NOT NULL, data BLOB NOT NULL
+      );
+    `);
+  }
+
+  close() { this.db.close(); }
+  batchByRequest(ownerId, requestId) {
+    return this.db.prepare('SELECT * FROM batches WHERE uploader_id=? AND request_id=?').get(ownerId, requestId);
+  }
+  duplicate(fingerprint) {
+    return this.db.prepare("SELECT id,status FROM questions WHERE fingerprint=? AND status!='rejected'").get(fingerprint);
+  }
+  insertUpload({batch, questions}) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db.prepare(`INSERT INTO batches
+        (id,request_id,request_hash,uploader_id,uploader_name,channel,file_name,status,total,accepted,duplicates,created_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(batch.id, batch.requestId, batch.requestHash, batch.uploaderId, batch.uploaderName,
+        batch.channel, batch.fileName, 'completed', batch.total, questions.length, batch.duplicates, batch.createdAt);
+      const insertQuestion = this.db.prepare(`INSERT INTO questions
+        (id,batch_id,owner_id,subject,stage,grade,stem,fingerprint,status,payload_json,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
+      const insertAsset = this.db.prepare(`INSERT INTO assets
+        (id,question_id,kind,media_type,alt_text,sha256,data) VALUES (?,?,?,?,?,?,?)`);
+      for (const item of questions) {
+        const q = item.question;
+        insertQuestion.run(item.id, batch.id, batch.uploaderId, q.subject, q.stage, q.grade, q.stem,
+          item.fingerprint, item.status, JSON.stringify(q), item.createdAt, item.createdAt);
+        for (const asset of item.assets) {
+          insertAsset.run(asset.id, item.id, asset.kind, asset.mediaType, asset.altText ?? '', asset.sha256, asset.data);
+        }
+      }
+      this.db.exec('COMMIT');
+      return batch.id;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  batch(id) {
+    const batch = this.db.prepare('SELECT * FROM batches WHERE id=?').get(id);
+    if (!batch) return null;
+    const questions = this.db.prepare(`SELECT id,subject,stage,grade,stem,status,review_note FROM questions WHERE batch_id=? ORDER BY created_at,id`).all(id);
+    return {...batch, questions};
+  }
+  listBatches(user, limit = 30) {
+    const where = user.role === 'reviewer' ? '' : 'WHERE uploader_id=?';
+    const args = user.role === 'reviewer' ? [] : [user.id];
+    return this.db.prepare(`SELECT * FROM batches ${where} ORDER BY created_at DESC LIMIT ?`).all(...args, limit);
+  }
+  question(id) {
+    const row = this.db.prepare('SELECT * FROM questions WHERE id=?').get(id);
+    if (!row) return null;
+    return {...row, question: JSON.parse(row.payload_json)};
+  }
+  listQuestions(user, {scope = 'mine', subject, stage, status, limit = 50} = {}) {
+    const where = [], args = [];
+    if (scope === 'mine') { where.push('owner_id=?'); args.push(user.id); }
+    else if (scope === 'review' && user.role === 'reviewer') { where.push("status IN ('needs_completion','pending_review')"); }
+    else if (scope === 'shared') { where.push("status='approved' AND json_extract(payload_json,'$.visibility')='campus'"); }
+    else return [];
+    if (subject) { where.push('subject=?'); args.push(subject); }
+    if (stage) { where.push('stage=?'); args.push(stage); }
+    if (status) { where.push('status=?'); args.push(status); }
+    const rows = this.db.prepare(`SELECT * FROM questions WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT ?`).all(...args, limit);
+    return rows.map(row => ({...row, question: JSON.parse(row.payload_json)}));
+  }
+  review(id, reviewer, decision, note) {
+    const timestamp = now();
+    this.db.prepare(`UPDATE questions SET status=?,reviewed_by=?,review_note=?,reviewed_at=?,updated_at=? WHERE id=?`)
+      .run(decision === 'approve' ? 'approved' : 'rejected', reviewer.id, note ?? '', timestamp, timestamp, id);
+    return this.question(id);
+  }
+  asset(id) { return this.db.prepare('SELECT * FROM assets WHERE id=?').get(id); }
+  stats() {
+    return Object.fromEntries(this.db.prepare('SELECT status,COUNT(*) count FROM questions GROUP BY status').all().map(row => [row.status, row.count]));
+  }
+}

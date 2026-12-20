@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "siyue-question-bank": {
+      "url": "https://question-bank.school.example/mcp",
+      "headers": {
+        "Authorization": "Bearer replace-with-agent-token"
+      }
+    }
+  }
+}

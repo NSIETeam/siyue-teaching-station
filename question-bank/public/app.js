@@ -1,0 +1,157 @@
+const $ = id => document.getElementById(id);
+const state = {token: sessionStorage.getItem('siyue.qb.token') || '', user: null, catalog: null, batch: null, validation: null, requestId: null};
+const el = (tag, text, className) => {const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node;};
+function notify(message, error = false) {$('notice').textContent = message || ''; $('notice').className = error ? 'message error' : 'message';}
+async function api(path, method = 'GET', payload) {
+  const response = await fetch(path, {method, headers: {Authorization: `Bearer ${state.token}`, ...(payload ? {'Content-Type': 'application/json'} : {})}, body: payload ? JSON.stringify(payload) : undefined});
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {const error = new Error(data.message || '请求失败'); error.details = data; throw error;}
+  return data;
+}
+function fillSubjects(id) {for (const item of state.catalog.subjects) $('' + id).append(new Option(item.name, item.code));}
+function fillStages(id) {for (const item of state.catalog.stages) $('' + id).append(new Option(item.name, item.code));}
+function invalidateBatch() {state.validation = null; state.requestId = crypto.randomUUID(); $('upload-batch').disabled = true; $('batch-summary').replaceChildren(); $('batch-errors').replaceChildren();}
+function showIssues(target, result) {
+  target.replaceChildren();
+  for (const item of [...(result.errors || []), ...(result.warnings || [])]) {
+    const where = item.row ? `第${item.row}行` : item.index >= 0 ? `第${item.index + 1}题` : '本批次';
+    target.append(el('p', `${where} · ${item.path ? item.path + ' · ' : ''}${item.message}`, result.errors?.includes(item) ? 'issue error' : 'issue warning'));
+  }
+}
+function batchPayload() {
+  return {format: state.batch.format, content: state.batch.content, fileName: state.batch.name, requestId: state.requestId,
+    rightsConfirmed: $('batch-rights').checked,
+    defaults: {schemaVersion: '1.0', subject: $('batch-subject').value, stage: $('batch-stage').value, grade: $('batch-grade').value,
+      source: {kind: $('batch-source-kind').value, title: $('batch-source').value, license: $('batch-license').value}}};
+}
+async function validateBatch() {
+  if (!state.batch) return;
+  if (!$('batch-rights').checked) {notify('请先确认来源授权和匿名化要求。', true); return;}
+  $('validate-batch').disabled = true; notify('正在预检，不会写入题库…');
+  try {
+    const result = await api('/api/uploads/validate', 'POST', batchPayload()); state.validation = result;
+    $('batch-summary').replaceChildren(el('span', `共 ${result.total} 题`), el('span', `可提交 ${result.accepted} 题`), el('span', `完全重复 ${result.duplicates.length} 题`));
+    showIssues($('batch-errors'), result); $('upload-batch').disabled = !result.valid;
+    notify(result.valid ? '预检通过。确认后进入待补全/待复核，不会直接发布。' : '预检未通过，本批不会写入；请按行修正后重新选择文件。', !result.valid);
+  } catch (error) {showIssues($('batch-errors'), error.details); notify(error.message, true);}
+  finally {$('validate-batch').disabled = false;}
+}
+async function uploadBatch() {
+  if (!state.validation?.valid) return;
+  $('upload-batch').disabled = true;
+  try {
+    const result = await api('/api/uploads', 'POST', batchPayload());
+    notify(`批次 ${result.id} 已完成：接收 ${result.accepted} 题，跳过重复 ${result.duplicates} 题。`);
+    $('batch-summary').replaceChildren(el('strong', '上传成功'), el('span', `批次号：${result.id}`), el('span', '请通知同学科复核员审核。'));
+    state.validation = null;
+  } catch (error) {showIssues($('batch-errors'), error.details); notify(error.message, true);}
+  finally {$('upload-batch').disabled = !state.validation?.valid;}
+}
+function switchTab(name) {
+  document.querySelectorAll('[data-tab]').forEach(button => button.classList.toggle('active', button.dataset.tab === name));
+  for (const tab of ['batch', 'single', 'history', 'review']) $('panel-' + tab).hidden = tab !== name;
+  notify('');
+  if (name === 'history') void loadHistory();
+  if (name === 'review') void loadReview();
+}
+async function loadHistory() {
+  const root = $('history-list'); root.replaceChildren(el('p', '正在读取…'));
+  try {
+    const rows = await api('/api/batches'); root.replaceChildren();
+    if (!rows.length) root.append(el('p', '暂无上传记录。', 'muted'));
+    for (const row of rows) {
+      const card = el('article', undefined, 'record');
+      card.append(el('strong', row.fileName), el('span', `${row.accepted} 题接收 · ${row.duplicates} 题重复 · ${new Date(row.createdAt).toLocaleString()}`), el('code', row.id));
+      const details = el('details'), summary = el('summary', '查看每题状态'); details.append(summary);
+      details.addEventListener('toggle', async () => {
+        if (!details.open || details.dataset.loaded) return;
+        const data = await api('/api/batches/' + row.id); details.dataset.loaded = '1';
+        for (const q of data.questions) details.append(el('p', `${q.subject} · ${q.grade} · ${q.stem.slice(0, 80)} · ${q.status}${q.reviewNote ? ' · ' + q.reviewNote : ''}`));
+      });
+      card.append(details); root.append(card);
+    }
+  } catch (error) {root.replaceChildren(el('p', error.message, 'error'));}
+}
+async function loadReview() {
+  const root = $('review-list'); root.replaceChildren(el('p', '正在读取…'));
+  try {
+    const rows = await api('/api/questions?scope=review'); root.replaceChildren();
+    if (!rows.length) root.append(el('p', '当前没有待复核题目。', 'muted'));
+    for (const row of rows) {
+      const q = row.question, card = el('article', undefined, 'review-card');
+      card.append(el('div', `${q.subject} · ${q.stage} · ${q.grade} · ${q.questionType}`, 'meta'), el('p', q.stem, 'stem'),
+        el('p', `答案：${q.answer || '（待补）'}`, 'muted'), el('p', `知识点：${q.knowledgePoints.map(k => k.name).join('；') || '（待补）'}`, 'muted'),
+        el('p', `难度：知识 ${q.difficulty.knowledge} / 题型 ${q.difficulty.task} · ${q.difficulty.rationale || '待定级依据'}`, 'muted'),
+        el('p', `来源：${q.source.title} · ${q.source.license || '许可待补'}`, 'muted'), el('p', `状态：${row.status}`, 'status'));
+      const actions = el('div', 'actions'), approve = el('button', '复核通过', 'primary'), reject = el('button', '退回', 'quiet');
+      approve.type = reject.type = 'button';
+      approve.onclick = () => void review(row.id, 'approve', '字段、来源与学科内容已复核');
+      reject.onclick = () => {const note = prompt('请填写退回原因（上传者可见）'); if (note) void review(row.id, 'reject', note);};
+      actions.append(approve, reject); card.append(actions); root.append(card);
+    }
+  } catch (error) {root.replaceChildren(el('p', error.message, 'error'));}
+}
+async function review(id, decision, note) {
+  try {await api('/api/reviews/' + id, 'POST', {decision, note}); notify(decision === 'approve' ? '已通过复核。' : '已退回并记录原因。'); await loadReview();}
+  catch (error) {notify(error.message + (error.details?.errors ? '：' + error.details.errors.map(item => item.message).join('；') : ''), true);}
+}
+function fileKind(type) {return type.startsWith('image/') ? 'image' : type.startsWith('audio/') ? 'audio' : type.startsWith('video/') ? 'video' : 'attachment';}
+async function readAssets(input) {
+  if (input.files.length > 8) throw new Error('每题最多8个附件');
+  const assets = [];
+  for (const [index, file] of [...input.files].entries()) {
+    if (file.size > 5 * 1024 * 1024) throw new Error(`${file.name} 超过5MB`);
+    const dataUrl = await new Promise((resolve, reject) => {const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file);});
+    assets.push({id: `asset-${index + 1}`, kind: fileKind(file.type), mediaType: file.type, dataBase64: dataUrl.split(',')[1], altText: file.name});
+  }
+  return assets;
+}
+function singleQuestion(assets) {
+  const options = $('single-options').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean).map((part, index) => {
+    const match = /^([A-Za-z]|\d{1,2})\s*[.、=:：]\s*([\s\S]+)$/.exec(part);
+    return match ? {key: match[1].toUpperCase(), text: match[2]} : {key: String.fromCharCode(65 + index), text: part};
+  });
+  return {schemaVersion: '1.0', subject: $('single-subject').value, stage: $('single-stage').value, grade: $('single-grade').value,
+    questionType: $('single-type').value, stem: $('single-stem').value, options, answer: $('single-answer').value,
+    answerOrigin: $('single-answer').value.trim() ? 'teacher' : 'unanswered', analysis: $('single-analysis').value,
+    knowledgePoints: $('single-knowledge').value.split(/[;；、]/).map(name => name.trim()).filter(Boolean).map(name => ({name})),
+    difficulty: {knowledge: $('single-knowledge-difficulty').value, task: $('single-task-difficulty').value, rationale: $('single-difficulty-rationale').value},
+    material: {groupId: $('single-material-group').value, text: $('single-material').value, assetIds: assets.map(a => a.id)},
+    source: {kind: $('single-source-kind').value, title: $('single-source').value, license: $('single-license').value}, assets, visibility: 'private'};
+}
+async function submitSingle(event) {
+  event.preventDefault();
+  if (!$('single-rights').checked) return;
+  const button = event.target.querySelector('button[type=submit]'); button.disabled = true; notify('正在预检单题…');
+  try {
+    const question = singleQuestion(await readAssets($('single-assets')));
+    const base = {items: [question], rightsConfirmed: true};
+    const checked = await api('/api/uploads/validate', 'POST', base);
+    if (!checked.valid) {showIssues($('batch-errors'), checked); switchTab('batch'); notify('单题预检未通过，错误已显示在批量页。', true); return;}
+    const result = await api('/api/uploads', 'POST', {...base, requestId: crypto.randomUUID(), fileName: '教师单题录入'});
+    notify(`已接收 1 题，批次 ${result.id}，状态为 ${result.questions[0].status}。`);
+  } catch (error) {notify(error.message, true);}
+  finally {button.disabled = false;}
+}
+async function enter() {
+  if (!state.token) return;
+  try {
+    state.user = await api('/api/me'); $('identity').textContent = `${state.user.name} · ${{teacher: '教师', reviewer: '复核员', agent: 'Agent'}[state.user.role]}`;
+    $('login').hidden = true; $('workspace').hidden = false; $('review-tab').hidden = state.user.role !== 'reviewer';
+    await loadHistory();
+  } catch (error) {$('login-message').textContent = error.message; sessionStorage.removeItem('siyue.qb.token'); state.token = '';}
+}
+async function init() {
+  state.catalog = await (await fetch('/api/catalog')).json();
+  fillSubjects('batch-subject'); fillSubjects('single-subject'); fillStages('batch-stage'); fillStages('single-stage');
+  $('batch-stage').value = $('single-stage').value = 'junior'; invalidateBatch();
+  await enter();
+}
+$('login-form').addEventListener('submit', async event => {event.preventDefault(); state.token = $('token').value.trim(); sessionStorage.setItem('siyue.qb.token', state.token); $('login-message').textContent = ''; await enter();});
+$('logout').onclick = () => {sessionStorage.removeItem('siyue.qb.token'); state.token = ''; state.user = null; $('workspace').hidden = true; $('login').hidden = false; $('identity').textContent = '未连接'; $('token').value = '';};
+document.querySelectorAll('[data-tab]').forEach(button => button.onclick = () => switchTab(button.dataset.tab));
+$('batch-file').onchange = async () => {const file = $('batch-file').files[0]; if (!file) return; if (file.size > 4 * 1024 * 1024) {notify('文本文件不能超过4MB；图音附件请用单题录入。', true); return;} state.batch = {name: file.name, format: file.name.toLowerCase().endsWith('.csv') ? 'csv' : 'json', content: await file.text()}; $('drop-zone').firstChild.textContent = file.name + ' '; invalidateBatch(); $('validate-batch').disabled = false; notify('文件已读取，请补齐本批默认信息并预检。');};
+for (const id of ['batch-subject', 'batch-stage', 'batch-grade', 'batch-source', 'batch-license', 'batch-source-kind', 'batch-rights']) $(id).addEventListener('change', invalidateBatch);
+$('validate-batch').onclick = validateBatch; $('upload-batch').onclick = uploadBatch; $('single-form').onsubmit = submitSingle;
+$('refresh-history').onclick = loadHistory; $('refresh-review').onclick = loadReview;
+void init();

@@ -1,0 +1,19 @@
+{
+  "name": "@siyue/question-bank-framework",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "思跃多学科题库教师上传与 Agent MCP 接入框架",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "mcp:stdio": "node src/mcp-stdio.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.3",
+    "zod": "^4.6.7"
+  }
+}

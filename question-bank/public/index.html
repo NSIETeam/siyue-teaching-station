@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="思跃多学科题库教师上传与学科复核框架">
+  <title>多学科题库上传 · 思跃教研室</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div><span class="brand">思跃教研室</span><span class="divider">/</span><strong>多学科题库</strong></div>
+  <div id="identity" class="identity">未连接</div>
+</header>
+<main>
+  <section id="login" class="login-card">
+    <p class="eyebrow">QUESTION BANK · V1</p>
+    <h1>把散落的原题，沉淀成可复核的学科题库</h1>
+    <p>沿用讲义工作室的知识/题型双轨、共用材料、来源许可和复核规则。上传不会直接发布。</p>
+    <form id="login-form" class="login-form">
+      <label>访问令牌<input id="token" type="password" autocomplete="off" required placeholder="使用管理员分配的教师或复核员令牌"></label>
+      <button class="primary" type="submit">进入题库</button>
+    </form>
+    <p id="login-message" class="message" role="alert"></p>
+  </section>
+
+  <section id="workspace" hidden>
+    <div class="hero">
+      <div><p class="eyebrow">统一标准 · 分学科扩展 · 两阶段上传</p><h1>题目上传与复核</h1><p>教师网页与 Agent MCP 共用同一套校验、去重和审核规则。</p></div>
+      <button id="logout" class="quiet" type="button">退出</button>
+    </div>
+    <nav class="tabs" aria-label="题库功能">
+      <button class="active" data-tab="batch" type="button">批量上传</button>
+      <button data-tab="single" type="button">单题录入</button>
+      <button data-tab="history" type="button">上传记录</button>
+      <button data-tab="review" id="review-tab" type="button" hidden>学科复核</button>
+    </nav>
+    <p id="notice" class="message" role="status"></p>
+
+    <section id="panel-batch" class="panel">
+      <div class="grid two">
+        <div class="card">
+          <h2>1. 选择题目文件</h2>
+          <label id="drop-zone" class="drop-zone">拖入或选择 CSV / JSON<input id="batch-file" type="file" accept=".csv,.json" hidden><span>CSV 首行为中文表头；Word、Excel 请先按模板整理并另存。复杂图音题推荐 JSON 或单题录入。</span></label>
+          <div class="actions"><a class="button" href="/api/templates/questions.csv">下载空白 CSV 模板</a><a class="button" href="/api/schema" target="_blank" rel="noreferrer">查看 JSON Schema</a></div>
+        </div>
+        <div class="card">
+          <h2>2. 本批默认信息</h2>
+          <div class="fields three"><label>学科<select id="batch-subject"></select></label><label>学段<select id="batch-stage"></select></label><label>年级<input id="batch-grade" placeholder="如：八年级"></label></div>
+          <label>来源名称<input id="batch-source" placeholder="教材 / 试卷 / 教师原创名称"></label>
+          <div class="fields two"><label>授权说明<input id="batch-license" placeholder="校内使用 / 已获授权 / 原创"></label><label>来源类型<select id="batch-source-kind"><option value="teacher_provided">教师提供原题</option><option value="original">教师原创/明确改编</option><option value="licensed">已获授权资料</option><option value="school_internal">校内资料</option></select></label></div>
+        </div>
+      </div>
+      <label class="consent"><input id="batch-rights" type="checkbox">我确认拥有上传与校内教研使用权限，并已移除学生姓名、学号、联系方式等个人信息。</label>
+      <div class="actions"><button id="validate-batch" class="primary" type="button" disabled>预检文件</button><button id="upload-batch" class="primary" type="button" disabled>确认上传到待复核题库</button></div>
+      <div id="batch-summary" class="summary"></div><div id="batch-errors" class="issues"></div>
+    </section>
+
+    <section id="panel-single" class="panel" hidden>
+      <form id="single-form" class="card">
+        <h2>单题录入</h2>
+        <div class="fields three"><label>学科<select id="single-subject" required></select></label><label>学段<select id="single-stage" required></select></label><label>年级<input id="single-grade" required placeholder="如：八年级"></label></div>
+        <div class="fields three"><label>题型<input id="single-type" required value="解答题"></label><label>知识难度<select id="single-knowledge-difficulty"><option>A</option><option>S</option><option>S+</option></select></label><label>题型难度<select id="single-task-difficulty"><option>A</option><option>S</option><option>S+</option></select></label></div>
+        <label>题干<textarea id="single-stem" required rows="5" maxlength="40000"></textarea></label>
+        <label>选项（每行一个，如 A. 选项内容）<textarea id="single-options" rows="3"></textarea></label>
+        <div class="fields two"><label>参考答案<textarea id="single-answer" rows="3"></textarea></label><label>解析<textarea id="single-analysis" rows="3"></textarea></label></div>
+        <label>知识点（用顿号或分号分隔）<input id="single-knowledge" placeholder="如：勾股定理；直角三角形"></label>
+        <label>双轨难度依据<input id="single-difficulty-rationale" placeholder="相对本学段、已学方法和任务步骤说明定级原因"></label>
+        <div class="fields two"><label>共用材料组<input id="single-material-group" placeholder="阅读/实验/听力组号"></label><label>共用材料<textarea id="single-material" rows="3"></textarea></label></div>
+        <div class="fields three"><label>来源类型<select id="single-source-kind"><option value="teacher_provided">教师提供原题</option><option value="original">教师原创/明确改编</option><option value="licensed">已获授权资料</option><option value="school_internal">校内资料</option></select></label><label>来源名称<input id="single-source" required></label><label>授权说明<input id="single-license" required placeholder="校内使用 / 已获授权 / 原创"></label></div>
+        <label>题目附件（最多8个，每个不超过5MB）<input id="single-assets" type="file" multiple accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/wav,video/mp4,application/pdf"></label>
+        <label class="consent"><input id="single-rights" type="checkbox" required>我确认来源、授权与匿名化信息无误。缺答案或知识点的题会进入“待补全”。</label>
+        <button class="primary" type="submit">预检并上传</button>
+      </form>
+    </section>
+
+    <section id="panel-history" class="panel" hidden><div class="card"><div class="section-head"><h2>我的上传批次</h2><button id="refresh-history" class="quiet" type="button">刷新</button></div><div id="history-list" class="record-list"></div></div></section>
+    <section id="panel-review" class="panel" hidden><div class="card"><div class="section-head"><h2>待复核题目</h2><button id="refresh-review" class="quiet" type="button">刷新</button></div><p class="muted">Agent 与上传教师均不能在这里自审。缺答案、知识点或难度依据的题须先补齐。</p><div id="review-list" class="review-list"></div></div></section>
+  </section>
+</main>
+<template id="option-template"><option></option></template>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

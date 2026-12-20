@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "siyue-question-bank": {
+      "command": "node",
+      "args": ["C:/path/to/siyue-teaching-station/question-bank/src/mcp-stdio.js"],
+      "env": {
+        "QB_BASE_URL": "http://127.0.0.1:8787",
+        "QB_AGENT_TOKEN": "replace-with-agent-token"
+      }
+    }
+  }
+}

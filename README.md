@@ -20,3 +20,9 @@
 [HF-11](issues/HF-11.md)。`skills/k12-handout-studio/` 收录 [@ads4349](https://github.com/ads4349) 提供的讲义制作技能包：一个主 Skill、五份规则、四个自动化工具，覆盖小学至高中各科的建库、双轨选材、课程编排、师生双版制作与讲义复核。教师任务单、开课表单与手册在 `docs/handout-studio/`；济南五科（1914 条）与初中物理（367 条）考点清单在 `curriculum/exam-points/`。
 
 技能包按 Codex 格式制作，**WorkBuddy 直接导入兼容性尚未验证**；四个脚本在 Windows 下的实跑未验证；未内置全学科全版本教材知识库，学科内容正确性仍需结合原件复核。收录不代表上线或教研签核。
+
+## 多学科题库教师 / Agent 上传框架
+
+[`question-bank/`](question-bank/) 提供独立运行的参考实现：统一全学科题目 Schema，沿用知识/题型双轨难度、共用材料组、教材出处与授权规则；教师可用 CSV、JSON 或单题表单上传，Agent 可通过 MCP stdio 或 Streamable HTTP 上传。两条通道共用校验、完全重复检查、幂等批次和“待补全 → 待复核 → 已通过/已退回”状态，Agent 无直接发布权限。
+
+运行、教师操作、WorkBuddy MCP 配置和安全边界见 [题库框架说明](question-bank/README.md)。该目录是待接入正式账号与存储的框架，不代表学校正式站已上线。
